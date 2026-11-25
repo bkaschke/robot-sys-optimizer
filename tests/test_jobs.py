@@ -34,13 +34,13 @@ def test_worker_returns_results_and_messages():
     r = jobs.Runner()
     try:
         msgs = []
-        out = r.run("tests.test_v8_jobs:polite", {"x": 1}, lambda k, d: msgs.append(k))
+        out = r.run("tests.test_jobs:polite", {"x": 1}, lambda k, d: msgs.append(k))
         assert out == {"stopped_at": None, "echo": {"x": 1}}
         assert msgs.count("progress") == 400
         with pytest.raises(RuntimeError, match="bad input 42"):  # errors come back, worker lives on
-            r.run("tests.test_v8_jobs:broken", None, lambda k, d: None)
+            r.run("tests.test_jobs:broken", None, lambda k, d: None)
         pid = r.pid
-        assert r.run("tests.test_v8_jobs:polite", 5, lambda k, d: None)["echo"] == 5
+        assert r.run("tests.test_jobs:polite", 5, lambda k, d: None)["echo"] == 5
         assert r.pid == pid  # the same worker serves the next job
     finally:
         r.stop()
@@ -50,15 +50,15 @@ def test_cancel_stops_a_polite_job_and_kills_a_stubborn_one():
     r = jobs.Runner()
     try:
         t0 = time.monotonic()
-        out = r.run("tests.test_v8_jobs:polite", None, lambda k, d: None, lambda: time.monotonic() - t0 > 0.5)
+        out = r.run("tests.test_jobs:polite", None, lambda k, d: None, lambda: time.monotonic() - t0 > 0.5)
         assert out["stopped_at"] is not None  # stopped through the shared event
         proc = r._proc
         t0 = time.monotonic()
         with pytest.raises(jobs.JobCancelledError):
-            r.run("tests.test_v8_jobs:stubborn", None, lambda k, d: None, lambda: time.monotonic() - t0 > 0.3)
+            r.run("tests.test_jobs:stubborn", None, lambda k, d: None, lambda: time.monotonic() - t0 > 0.3)
         assert time.monotonic() - t0 < 0.3 + jobs.CANCEL_GRACE_S + 3
         assert r.pid is None and not proc.is_alive() and proc.exitcode is not None  # gone: memory freed
-        assert r.run("tests.test_v8_jobs:polite", 1, lambda k, d: None)["echo"] == 1  # a fresh worker
+        assert r.run("tests.test_jobs:polite", 1, lambda k, d: None)["echo"] == 1  # a fresh worker
     finally:
         r.stop()
 

@@ -4,7 +4,7 @@ import pytest
 import viser
 
 from tests.helpers import free_port
-from tests.test_v13_batch import make_parts
+from tests.test_batch import make_parts
 
 
 @pytest.fixture(scope="module")

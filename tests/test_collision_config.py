@@ -15,7 +15,7 @@ from core.collision import CollisionScene
 from core.robot import Robot
 from core.tool import ToolModel, load_tool
 from opt.parallel import CheckerSpec
-from tests.test_v11_direction import REPO
+from tests.test_direction import REPO
 
 
 def _part():

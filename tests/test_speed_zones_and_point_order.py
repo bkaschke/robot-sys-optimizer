@@ -1,5 +1,5 @@
 """v8 follow-ups: reduced-speed zones as their own panel and in the planner's cycle estimate,
-point order over every arm configuration (see also tests/test_v8_gtsp.py)."""
+point order over every arm configuration (see also tests/test_gtsp.py)."""
 
 import numpy as np
 import pytest

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.test_v13_batch import RAIL, make_parts
+from tests.test_batch import RAIL, make_parts
 
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "scripts" / "batch_run.py"

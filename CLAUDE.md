@@ -40,8 +40,9 @@ per-task notes to `docs/HISTORY.md`.**
 - Ruff reformats long calls, so string-replace patches must match the *formatted* text; read the
   file first. Imports are sorted by ruff (`I`): `ruff check --fix --select I` after adding one.
 - Files stay under 500 lines: put new code in new modules and leave one-line hooks.
-- Tests never write to the user's `workspace/` (`tests/conftest.py` sets `RSO_WORKSPACE`); each new
-  test file that starts an app takes its own viser port (v12 used 8983-8985).
+- Tests never write to the user's `workspace/` (`tests/conftest.py` sets `RSO_WORKSPACE`); a test
+  that starts an app takes `tests.helpers.free_port()` (v14). Test files are named by feature
+  (`test_<topic>.py`), not by release (renamed in v14; the old names are in docs/V14_PLAN.md).
 - Memory is tight on this PC: run tests in batches (`scripts/test_batches.py`), the full fast suite
   once at the end of a round.
 - Viser runs widget callbacks on a thread pool, also for values set from code: guard callbacks
@@ -57,7 +58,7 @@ per-task notes to `docs/HISTORY.md`.**
 ## Architecture rules
 
 - **Everything is Python.** The GUI is Viser (Three.js served from Python). No hand-written HTML/JS, no REST API, no TypeScript type generation (the plan's data-model section mentions it, but that applies only to a later custom frontend).
-- `core/` and `opt/` must **never import viser** or anything in `ui/`. The math must stay usable without the viewer. `tests/test_v12_layers.py` enforces it.
+- `core/` and `opt/` must **never import viser** or anything in `ui/`. The math must stay usable without the viewer. `tests/test_layers.py` enforces it.
 - Robots are looked up by name from `assets/robots/<name>/` (URDF + meshes + `spec.yaml` + IK solver name). **Never hard-code the UR20.**
 - The end effector is **mount + parametric extension (L, θ, d) + head + TCPs**. It is never a static URDF alone.
 - The optimizer has three nested layers: tool geometry (outer) → base/station placement (middle) → per-point IK (inner). The reachability map depends only on robot + tool geometry, and is cached on disk keyed by a hash of those inputs.

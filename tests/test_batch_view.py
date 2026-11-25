@@ -5,7 +5,7 @@ import pytest
 import viser
 
 from tests.helpers import free_port
-from tests.test_v13_batch import RAIL, make_parts
+from tests.test_batch import RAIL, make_parts
 from ui.batch_view import table
 
 

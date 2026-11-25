@@ -19,7 +19,7 @@ from core.robot import Robot
 from core.schema import Solution, Station, TargetGroup
 from core.tool import ToolModel, load_tool
 from core.transforms import make_T
-from tests.test_v11_direction import REPO
+from tests.test_direction import REPO
 
 T_PART = make_T(p=(0.9, 0.0, 0.3))
 GROUP = TargetGroup(name="top", tilt_deg=5.0)
