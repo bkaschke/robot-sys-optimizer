@@ -322,6 +322,9 @@ def plan_stations(
             return stations
 
         def emit(sol, results) -> None:
+            same = [a for a, _ in out if len(a.stations) == len(sol.stations)]
+            if same and rank(same[0]) <= rank(sol):
+                return  # v14 #6: the plan with as many stops that is no worse stays (was: the later)
             out[:] = [(a, b) for a, b in out if len(a.stations) != len(sol.stations)] + [(sol, results)]
             if on_solution is not None:
                 on_solution(sol, results)
@@ -333,6 +336,8 @@ def plan_stations(
         # stops). Stop once a plan meets the requirements and `patience` more counts gave nothing
         # better (Max stations 30 does not mean 30 full plans).
         jobs, best, stale = [], None, 0
+        planned: dict[int, Solution] = {}  # v14 #6: each job's own quick plan, by its k (a repaired
+        # cover can have more stops than k, so the plan's station count is not the job's key)
         slow = st.refine and not st.quick_first
         span = 0.8 if slow else 0.5
         for n, k in enumerate(ks):
@@ -350,6 +355,7 @@ def plan_stations(
             else:
                 say(f"quick plan k={k}", f0)
             sol, res = finish(stations, first, k, f0 + span / len(ks), sub_cov)
+            planned[k] = sol
             emit(sol, res)
             if best is None or rank(sol) < best:
                 best, stale = rank(sol), 0
@@ -361,7 +367,7 @@ def plan_stations(
             if st.refine:
                 # refine the most promising plans (fewest unreached, then cost); a refined plan
                 # replaces the quick one when it is better
-                quick = {len(sol.stations): sol for sol, _ in out}
+                quick = planned
                 order = sorted(jobs, key=lambda j: rank(quick[j[0]]) if j[0] in quick else (True, 1e9, 0))
                 best = quick[order[0][0]] if order and order[0][0] in quick else None
                 top = [  # skip plans that are clearly worse than the best quick one

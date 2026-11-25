@@ -17,11 +17,21 @@ Configuration changes = sum over stations of (zones - 1) + remaining wrist jumps
 
 from __future__ import annotations
 
+from collections import Counter
+
 import numpy as np
 
 from core.configs import config_label, min_zones, order_path, unwrap_path
 from core.feasibility import FeasibilityChecker, PointResult
 from core.schema import Zone
+
+
+def major_config(labels: list[str]) -> str:
+    """The most common configuration label; a tie goes to the first label in sorted order
+    (v14 #6: ``max(set(labels), key=labels.count)`` broke ties in the set's order, which depends
+    on the process's hash seed, so zones could differ from run to run)."""
+    counts = Counter(labels)
+    return max(sorted(counts), key=counts.__getitem__)
 
 
 def _quality(r: PointResult) -> float:
@@ -79,7 +89,7 @@ def zone_solution(
         # fast path: points already in the stop's most common configuration keep it; only the
         # others are searched. If they can all join it, one zone is optimal; else search all.
         labels = [results[p].config for p in pids]
-        major = max(set(labels), key=labels.count)
+        major = major_config(labels)
         _prefetch_configs(
             checker, t, index, sites.T(v), [p for p in pids if results[p].config != major], max_poses
         )
