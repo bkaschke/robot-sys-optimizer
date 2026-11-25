@@ -18,7 +18,6 @@ from core.ik import make_ik
 from core.robot import Robot
 from core.schema import EndEffector, ExtensionValues, Solution, Weights, length_ref
 from core.tool import ToolModel
-from opt.cost import cost_breakdown, wrap_excess
 from opt.placement import PlannerSettings, Targets, plan_stations, verify
 from opt.sites import FloorSites
 
@@ -130,7 +129,6 @@ class _Evaluator:
     def cost_at_stations(self, v: ExtensionValues, sol: Solution) -> tuple[float, Solution, dict]:
         v = self.snap(v)
         checker = self.checker(v)
-        xy = np.array([s.xyz[:2] for s in sol.stations])
         sites = self.sites or FloorSites(self.T_base0, self.fp, self.st.planner.footprint_margin, 0.0)
         if sites.kind == "floor":
             stations = [{"x": s.xyz[0], "y": s.xyz[1]} for s in sol.stations]
@@ -138,51 +136,42 @@ class _Evaluator:
             stations = [{d: s.carrier[d] for d in sites.dofs if d in s.carrier} for s in sol.stations]
         pref = np.array([sol.assignment.get(int(i), 0) for i in self.t.ids])
         assignment, res = verify(checker, self.t, stations, sites, pref)
+        from opt.evaluate import areas_for, plan_cost
+
+        assignment, res, _ = areas_for(checker, self.t, stations, sites, assignment, res, self.st.planner)
         from opt.shoulder import one_side
 
         sides = one_side(checker, self.t, stations, sites, assignment, res, self.st.planner.zoning_poses)
-        zones, changes = [], 0
-        from opt.zoning import zone_counts
-
+        zones = []
         if self.st.planner.zoning:
             from opt.zoning import zone_solution
 
-            zones, changes = zone_solution(
+            zones, _ = zone_solution(
                 checker, self.t, stations, sites, assignment, res, self.st.planner.zoning_poses, sides=sides
             )
-        unreached = sorted(p for p, r in res.items() if r.status == "unreachable")
-        from opt.zoning import arm_motion, config_changes, stop_sequences
-
-        seqs = stop_sequences(checker, self.t, assignment, res, zones)
-        groups = zone_counts(zones)[0] if zones else config_changes(seqs)
-        from opt.cost import cycle_estimate
-
-        pl = self.st.planner
-        cyc = cycle_estimate(seqs, res, stations, sites, checker.robot, pl.cycle, pl.speed_zones, self.t)
-        cyc = cyc["total"]
-        cost, terms = cost_breakdown(
-            list(res.values()),
-            len(unreached),
-            xy,
+        pc = plan_cost(  # v14 #11: the station planner's J (travel, standoff and areas included)
+            checker,
+            self.t,
+            stations,
+            sites,
+            assignment,
+            res,
+            zones,
             self.w,
+            self.st.planner,
             self.tm.length(v),
             self.L_ref,
             self.max_manip,
-            groups=groups,
-            wrist_flips=zone_counts(zones)[1],
-            motion=arm_motion(seqs, res),
-            cycle_s=cyc,
-            wrap=wrap_excess(seqs, res, self.st.planner.wrap_limit_deg),
         )
         new = sol.model_copy(
             update={
                 "assignment": assignment,
-                "unreached": unreached,
-                "cost": cost,
-                "breakdown": terms,
+                "unreached": pc.unreached,
+                "cost": pc.cost,
+                "breakdown": pc.breakdown,
                 "tool_values": v,
                 "zones": zones,
-                "cycle_s": round(cyc, 1),
+                "cycle_s": round(pc.cycle_s, 1),
             }
         )
         new = self._family(v, new)  # v8 T16: the other parts of the family

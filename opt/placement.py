@@ -25,7 +25,7 @@ import numpy as np
 
 from core.feasibility import CancelledError, FeasibilityChecker, PointResult
 from core.schema import Solution, Station, TargetGroup, Weights
-from opt.cost import cost_breakdown, cycle_estimate, path_length, wrap_excess
+from opt.cost import path_length
 from opt.reachability import coverage_matrix
 from opt.set_cover import _solve, greedy_cover, min_stations, set_cover  # noqa: F401
 from opt.station_checks import CheckMemo, _nn, _robust, order_by, path_travel, sites_start, verify  # noqa: F401
@@ -241,19 +241,16 @@ def plan_stations(
         def finish(stations: list[dict], first: np.ndarray, k: int, f: float, cov=None):
             """Exact verification (+ zoning) and cost of one station set."""
             assignment, results = verify(checker, t, stations, sites, first)
-            split: list[int] = []
-            if st.areas and len(stations) > 1:
-                from opt.areas import make_areas
+            from opt.evaluate import areas_for, plan_cost
 
-                say(f"station areas k={k}", f)
-                assignment, results, split = make_areas(
-                    checker, t, stations, sites, assignment, results, hint=cov
-                )
+            assignment, results, split = areas_for(
+                checker, t, stations, sites, assignment, results, st, cov, say, f
+            )
             from opt.shoulder import one_side
 
             sides = one_side(checker, t, stations, sites, assignment, results, st.zoning_poses)
             zones = []
-            from opt.zoning import arm_motion, config_changes, stop_sequences, violations, zone_counts
+            from opt.zoning import violations
 
             if zoning:
                 from opt.zoning import zone_solution
@@ -262,30 +259,26 @@ def plan_stations(
                 zones, _ = zone_solution(
                     checker, t, stations, sites, assignment, results, st.zoning_poses, sides=sides
                 )
-            unreached = sorted(pid for pid, r in results.items() if r.status == "unreachable")
-            groups, flips = zone_counts(zones)
-            seqs = stop_sequences(checker, t, assignment, results, zones)
-            if not zones:  # v6: unzoned plans pay for their configuration changes too
-                groups = config_changes(seqs)
-            Tst = [sites.T(v) for v in stations]
-            penalty = float(np.mean([sites.accept(v)[1] for v in stations]))
-            cyc = cycle_estimate(seqs, results, stations, sites, checker.robot, st.cycle, st.speed_zones, t)
-            cyc = cyc["total"]
-            cost, breakdown = cost_breakdown(
-                list(results.values()),
-                len(unreached),
-                np.array([T[:2, 3] for T in Tst]),
+            pc = plan_cost(  # v14 #11: the one J (also the tool optimizer's)
+                checker,
+                t,
+                stations,
+                sites,
+                assignment,
+                results,
+                zones,
                 weights,
+                st,
                 tool_length,
                 L_ref,
                 rmap.max_manip,
-                travel=path_travel(stations, sites),
-                standoff_penalty=penalty,
-                groups=groups,
-                wrist_flips=flips,
-                motion=arm_motion(seqs, results),
-                cycle_s=cyc,
-                wrap=wrap_excess(seqs, results, st.wrap_limit_deg),
+            )
+            unreached, Tst, cyc, cost, breakdown = (
+                pc.unreached,
+                pc.T_stations,
+                pc.cycle_s,
+                pc.cost,
+                pc.breakdown,
             )
             full = getattr(sites, "full", lambda v: v)
             plural = "s" if len(stations) > 1 else ""
