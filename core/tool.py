@@ -57,7 +57,12 @@ def _collision_meshes(path: Path) -> dict[str, trimesh.Trimesh]:
             load_collision_meshes=True,
             filename_handler=partial(yourdfpy.filename_handler_magic, dir=path.parent),
         )
-    except Exception:  # no or broken collision elements: the visual geometry is used
+    except Exception as err:  # no or broken collision elements: the visual geometry is used
+        from core.geom_warnings import warn
+
+        warn(
+            f"tool {path.name}: collision elements could not be read ({err}): its visual geometry is checked"
+        )
         return {}
     sc = urdf.collision_scene
     if sc is None:

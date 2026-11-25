@@ -18,6 +18,7 @@ register as a collision.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 
 import coal
@@ -53,7 +54,10 @@ def _robot_mesh(go) -> trimesh.Trimesh | None:
     if key not in _ROBOT_MESHES:
         try:
             m = trimesh.load(path, force="mesh")
-        except Exception:
+        except Exception as err:
+            from core.geom_warnings import warn
+
+            warn(f"robot mesh {os.path.basename(path)} could not be read ({type(err).__name__}): kept as is")
             return None
         m.apply_transform(np.diag([*scale, 1.0]))
         _ROBOT_MESHES[key] = m

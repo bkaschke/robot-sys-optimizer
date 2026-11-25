@@ -147,6 +147,10 @@ class OptimizeTab:
             checker = self._build_checker()
         except (ValueError, OSError) as err:
             return notify(event, "Cannot run", str(err))
+        from core.geom_warnings import drain
+
+        for w in drain():  # v14 #8: e.g. a collision mesh that could not be read
+            log(f"Check: {w}.", "warn")
         self._cancel.clear()
         targets = self.s.targets
         sol = self.solution_points()[0] if self.solution_points is not None else None

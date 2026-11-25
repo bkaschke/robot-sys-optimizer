@@ -95,6 +95,18 @@ def build_checker(s, robot, sites, workers: int, say, emit, check=None):
     return checker
 
 
+def _geometry_warnings(emit, prov: dict) -> None:
+    """Collision meshes that fell back to other geometry (core.geom_warnings): to the log and
+    into the plans' provenance."""
+    from core.geom_warnings import drain
+
+    ws = drain()
+    for w in ws:
+        emit("warn", w)
+    if ws:
+        prov["geometry warnings"] = "; ".join(ws)
+
+
 def station_job(payload: dict, emit, cancelled) -> dict:
     """Plan stations (normal, quick or rules only, from ``spec``)."""
     from core.feasibility import CancelledError
@@ -148,6 +160,7 @@ def station_job(payload: dict, emit, cancelled) -> dict:
         any_offset=s.tool.extension.type in ("pose", "bent2"),  # shared flange map (pose, two bends)
     )
     checker = build_checker(s, robot, sites, int(spec.get("workers", 1)), say, emit, spec.get("check"))
+    _geometry_warnings(emit, prov)  # v14 #8
     emit("max_manip", float(rmap.max_manip))  # the Results card: manipulability in % (not saved)
     args = dict(t=t, T_base0=T_base0, fp=fp, weights=spec["weights"], settings=settings, L=L, L_ref=L_ref)
     rules = spec.get("rules")
@@ -286,6 +299,7 @@ def tool_job(payload: dict, emit, cancelled):
         st,
         spec["weights"],
     )
+    _geometry_warnings(emit, prov)  # v14 #8
     for d in r.designs:  # v8 T21
         d.solution.provenance = dict(prov)
     if r.solution is not None:

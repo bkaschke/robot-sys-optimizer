@@ -292,6 +292,8 @@ class ToolOptPanel:
         def on_msg(kind: str, data) -> None:
             if kind == "progress":
                 say(*data)
+            elif kind == "warn":  # v14 #8: e.g. a collision mesh that could not be read
+                log(f"Tool optimization: {data}.", "warn")
 
         def work() -> None:
             try:

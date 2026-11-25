@@ -273,8 +273,16 @@ class Carrier:
                 self._meshes[key] = primitive_mesh(
                     Primitive(shape="mesh", mesh=p.collision_mesh), self.resolve
                 )
-            except (OSError, ValueError):  # missing / broken: the visual mesh is checked
+            except (OSError, ValueError) as err:  # missing / broken: the visual mesh is checked
                 self._meshes[key] = None
+                self._meshes[("collision error", k)] = str(err)
+        if self._meshes[key] is None:  # v14 #8: said every time it is used, not only the first
+            from core.geom_warnings import warn
+
+            why = self._meshes.get(("collision error", k), "")
+            warn(
+                f"carrier body {p.name}: collision mesh could not be read ({why}): its visual mesh is checked"
+            )
         return self._meshes[key]
 
     def _bodies(self, attach: str, T_parent: np.ndarray) -> list[Body]:

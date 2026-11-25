@@ -119,10 +119,16 @@ def part_low(part_mesh: trimesh.Trimesh, cfg: CollisionConfig) -> trimesh.Trimes
             key = (str(p), p.stat().st_mtime, cfg.part_low_scale)
             if key not in _PART_LOW:
                 m = trimesh.load(str(p), force="mesh")
+                if not isinstance(m, trimesh.Trimesh) or len(m.faces) == 0:  # v14 #8: a broken file
+                    raise ValueError("no triangles")  # loads as an empty mesh: the part never collided
                 m.apply_scale(cfg.part_low_scale)
                 _PART_LOW.clear()
                 _PART_LOW[key] = m
             return _PART_LOW[key]
-        except (OSError, ValueError):
-            pass  # missing / broken: the simplified copy of the visual mesh
+        except (OSError, ValueError) as err:  # missing / broken: the simplified visual mesh
+            from core.geom_warnings import warn
+
+            warn(
+                f"part collision mesh {p.name} could not be read ({err}): the simplified part mesh is checked"
+            )
     return low(part_mesh, "part", cfg, keep=cfg.part_keep)
