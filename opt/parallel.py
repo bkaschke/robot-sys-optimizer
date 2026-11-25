@@ -22,12 +22,15 @@ themselves when the process that made the pool ends (watchdog on the parent).
 
 from __future__ import annotations
 
+import atexit
 import hashlib
 import multiprocessing as mp
 import os
 import pickle
+import shutil
 import tempfile
 import threading
+import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -82,8 +85,28 @@ class CheckerSpec:
             robot, make_ik(robot), self.tool, scene, self.T_world_base, self.T_world_part, check
         )
 
+    def __setattr__(self, name, value):  # v14 #12: a changed field gives a new key
+        if name != "_key":
+            object.__setattr__(self, "_key", None)
+        object.__setattr__(self, name, value)
+
     def key(self) -> str:
-        return hashlib.sha1(pickle.dumps(self, protocol=5)).hexdigest()
+        """Hash of the setup, computed once (v14 #12: every ``pool_for`` pickled and hashed the
+        whole spec, part mesh included)."""
+        k = getattr(self, "_key", None)
+        if k is None:
+            k = hashlib.sha1(pickle.dumps(self, protocol=5)).hexdigest()
+            object.__setattr__(self, "_key", k)
+        return k
+
+    def __getstate__(self):  # the cached key is not part of the setup
+        d = dict(self.__dict__)
+        d.pop("_key", None)
+        return d
+
+    def __setstate__(self, d):
+        self.__dict__.update(d)
+        object.__setattr__(self, "_key", None)
 
 
 _CHECKER = None  # in a pool worker: the checker of the current setup
@@ -172,6 +195,8 @@ class CheckPool:
     def __init__(self, spec: CheckerSpec, workers: int):
         self.workers = int(workers)
         self.key = spec.key()
+        if not SPEC_DIR.exists():
+            _clean_old_spec_dirs()
         SPEC_DIR.mkdir(parents=True, exist_ok=True)
         self.path = str(SPEC_DIR / f"{self.key}.pkl")
         if not os.path.exists(self.path):
@@ -206,33 +231,56 @@ class CheckPool:
             pass
 
 
-_POOLS: dict[str, CheckPool] = {}
+_POOLS: dict[str, CheckPool] = {}  # newest last
+_POOLS_LOCK = threading.Lock()  # v14 #12: two jobs (e.g. a plan and a compare) may ask at once
+KEEP_SPECS = 4  # spec files kept: a job still running on an older setup must find its file
 
 
 def pool_for(spec: CheckerSpec, workers: int) -> CheckPool | None:
-    """The pool for this setup (re-targets the shared workers), or None for ``workers <= 1``."""
+    """The pool for this setup (re-targets the shared workers), or None for ``workers <= 1``.
+    v14 #12: switching setups no longer deletes the previous setup's spec file (a worker of a
+    job still running on it hit FileNotFoundError); the oldest files go beyond ``KEEP_SPECS``."""
     if workers <= 1:
         return None
     key = spec.key()
-    p = _POOLS.get(key)
-    if p is not None and p.workers == workers and os.path.exists(p.path):
-        return p
-    for old in _POOLS.values():  # one setup at a time (its spec file)
-        old.shutdown()
-    _POOLS.clear()
-    p = _POOLS[key] = CheckPool(spec, workers)
+    with _POOLS_LOCK:
+        p = _POOLS.get(key)
+        if p is not None and p.workers == workers and os.path.exists(p.path):
+            _POOLS[key] = _POOLS.pop(key)  # most recently used last
+            return p
+        p = CheckPool(spec, workers)
+        _POOLS.pop(key, None)
+        _POOLS[key] = p
+        while len(_POOLS) > KEEP_SPECS:
+            _POOLS.pop(next(iter(_POOLS))).shutdown()
     warm(workers)  # v10 #7: the processes start while the planner's first steps run
     return p
 
 
 def shutdown_all() -> None:
-    for p in _POOLS.values():
-        p.shutdown()
-    _POOLS.clear()
+    with _POOLS_LOCK:
+        for p in _POOLS.values():
+            p.shutdown()
+        _POOLS.clear()
     with _LOCK:
         for ex in _EXECUTORS.values():
             ex.shutdown(wait=False, cancel_futures=True)
         _EXECUTORS.clear()
+    shutil.rmtree(SPEC_DIR, ignore_errors=True)
+
+
+def _clean_old_spec_dirs(max_age_s: float = 86400.0) -> None:
+    """Spec folders of processes that ended without ``shutdown_all`` (a crash), a day old."""
+    now = time.time()
+    for d in Path(tempfile.gettempdir()).glob("rso_check_specs_*"):
+        try:
+            if d != SPEC_DIR and now - d.stat().st_mtime > max_age_s:
+                shutil.rmtree(d, ignore_errors=True)
+        except OSError:
+            pass
+
+
+atexit.register(shutdown_all)
 
 
 def prefetch(checker, calls: list) -> None:

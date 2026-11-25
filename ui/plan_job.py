@@ -70,35 +70,31 @@ def build_checker(s, robot, sites, workers: int, say, emit, check=None):
     """The exact checker of the planners (part, carrier bodies, stay-out zones), with a check
     pool (v8 T2) when ``workers`` > 1 (kept for the next job with the same setup). ``check``
     (v14 #5): the joint margin and clearance of Optimize -> Check (None: the defaults)."""
-    from core.collision import CollisionScene, Margins
-    from core.feasibility import CheckSettings, FeasibilityChecker
-    from core.ik import make_ik
+    from core.collision_config import current
+    from core.feasibility import CheckSettings
+    from opt.parallel import CheckerSpec, pool_for
 
-    check = check or CheckSettings()
     mesh = s.part_mesh()
     T_base0, T_part = s.T_world_base.copy(), s.part.T_world_part.copy()
     bb, wb = sites.scene_bodies() if sites is not None else ([], [])
     obstacles = s.obstacle_entries()  # stay-out zones
-    scene = CollisionScene(
-        robot,
+    # v14 #12: one setup value builds this checker and the workers' (it was built twice, by hand)
+    cs = CheckerSpec(
+        robot.spec,
         s.tool_model,
         mesh,
         T_base0,
         T_part,
-        Margins(clearance=check.clearance),
-        base_bodies=bb,
-        world_bodies=wb,
-        obstacles=obstacles,
+        bb,
+        wb,
+        obstacles,
+        collision=current(),  # v12 #10: the collision settings, one value
+        check=check or CheckSettings(),  # v14 #5
     )
-    checker = FeasibilityChecker(robot, make_ik(robot), s.tool_model, scene, T_base0, T_part, check)
+    checker = cs.build()
     if workers > 1:
-        from opt.parallel import CheckerSpec, pool_for
-
         say(f"starting {workers} check workers", 0.0)
         try:
-            cs = CheckerSpec(robot.spec, s.tool_model, mesh, T_base0, T_part, bb, wb, obstacles)
-            cs.collision = scene.config  # v12 #10: the collision settings, one value
-            cs.check = check  # v14 #5
             checker.pool = pool_for(cs, workers)
         except Exception as err:  # e.g. a setup object that doesn't pickle: run serially
             emit("warn", f"parallel checks off for this run ({type(err).__name__}: {err})")
