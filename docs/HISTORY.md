@@ -437,3 +437,32 @@ Launch with `scripts/run_app.bat` (Windows, uses the rso env) or `$PY app.py [--
   opening a part's project replaces the project. `scripts/batch_run.py` is the same code without
   the GUI; `scripts/make_batch_example.py` writes `examples/batch_parts/`.
 
+## v14 (2026-11-22 .. 24): review fixes, reproducibility, one J, project format 2, Qt prototype
+
+Task list, measurements and deviations: `docs/V14_PLAN.md` (Status). What a later change must know:
+
+- **Background jobs** (`ui/job_guard.py`): every run panel's `start` is `@job_guard.exclusive`;
+  panels are registered in `app.py`; anything that replaces the session (`ui.session.swap`) stops
+  them first, and `Session.generation` makes late messages drop. A new run panel: decorate its
+  start, register it, check `job_guard.current(s, gen)` before writing results.
+- **One check setting** (Optimize -> Check: joint margin, clearance) reaches the check, the
+  station planner (`spec["check"]`), its workers (`CheckerSpec.check`) and the tool optimizer
+  (`GeometrySettings.check`). `ui.plan_job.build_checker` builds through `CheckerSpec`.
+- **One J**: `opt/evaluate.plan_cost` for the planner and the tool optimizer.
+- **Repeatable plans**: numeric IK seeded from the pose (`core.ik.numeric.pose_seed`); CP-SAT
+  seeded with a last tie-break on candidate index (equal covers went to the fastest worker);
+  provenance `cover` / `setup`. Covers that stop at the 10 s limit (gantry_overhead's 3-4 stops)
+  can still vary; the Results card says so.
+- **Searches**: `opt.refine_bayes.make_search("cmaes" | "tpe" | "gp")` + `minimize`.
+- **Contour stops** (mobile, fixed standoff) are held to the base's x / y travel ranges
+  (`opt.contour.ContourSites.accept`): before v14 they were not.
+- **Project files, version 2** (`core/migrate.py`, `core/project_state.py`): `project.json` =
+  inputs, `state.json` = plans / compared / work state; migrations run in `Project`'s before
+  validator. v13 and older programs cannot open version-2 projects.
+- **Collision geometry warnings** (`core/geom_warnings.py`): a fallback must call `warn`.
+- **Tests** are named by feature and take `tests.helpers.free_port()`.
+- **Packaging**: `environment.lock.yml` (CI builds from it); `make_portable.py` leaves out
+  development files and filters conda-unpack's record list to match.
+- **Prototype** `proto/qt_viewer` (PySide6 + pyvistaqt, venv rso-qt-venv; not in the zip, not
+  imported by the app): the decision Viser / hybrid / Qt is the user's (V14_PLAN, task 27).
+

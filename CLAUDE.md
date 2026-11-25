@@ -17,8 +17,9 @@ per-task notes to `docs/HISTORY.md`.**
   previous one), pushed only when the user says so and not merged into `main` (the user's choice).
   The plan and status of a round are in `docs/V<n>_PLAN.md`; v12 (`docs/V12_PLAN.md`) is the
   follow-up of the code review `docs/V11_REVIEW.md`; v13 (`docs/V13_PLAN.md`) its leftovers and the
-  next feedback round. v14 (`docs/V14_PLAN.md`): the 2026-11-22 review's fixes plus a throwaway
-  PySide6 + pyvistaqt prototype (`proto/qt_viewer/`, never imported by the app).
+  next feedback round. v14 (`docs/V14_PLAN.md`, done 2026-11-24, local, not pushed): the 2026-11-22
+  review's fixes, project file version 2 (`state.json`), and a Qt / VTK prototype
+  (`proto/qt_viewer`, never imported by the app) awaiting the user's decision.
 - **Releases:** portable zips (`scripts/make_portable.py`) go to GitHub **draft** releases, only at
   the user's request.
 - **Still open with the user:** their own part mesh in the browser (Viser picking vs PyVista);
