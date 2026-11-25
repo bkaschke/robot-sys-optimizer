@@ -621,7 +621,7 @@ It writes one URScript program per stop (`export/ursim/stop_<k>.script`: a `move
 
 | Path | Contents |
 | --- | --- |
-| `app.py` | GUI entry point (`--port`, `--host`, `--dark`, `--guide-port`, `--open <folder>`; `--fresh` is accepted and ignored) |
+| `app.py` | GUI entry point (`--port`, `--host` (default `127.0.0.1`: this PC only; `0.0.0.0` lets other PCs on the network in, without a login), `--dark`, `--guide-port`, `--open <folder>`; `--fresh` is accepted and ignored) |
 | `scripts/run_app.bat` | Windows launcher using the `rso` env |
 | `core/` | kinematics, IK, collision, tool model, targets, feasibility, carriers, exports (no GUI code) |
 | `opt/` | reachability maps, station planner, tool-geometry optimizer, cost |

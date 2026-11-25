@@ -525,7 +525,11 @@ def build_app(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Robot cell & end-effector optimizer")
-    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument(  # v14 #7: this PC only by default (the app has no login)
+        "--host",
+        default="127.0.0.1",
+        help="127.0.0.1 = this PC only (default); 0.0.0.0 = every PC on the network (no login!)",
+    )
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--dark", action="store_true", help="start in dark mode (also a checkbox in the GUI)")
     parser.add_argument("--guide-port", type=int, default=None, help="user guide port (default: --port + 1)")
@@ -542,6 +546,12 @@ def main() -> None:
 
     jobs.CHECK_WORKERS = default_workers()  # v8 T2
     server = viser.ViserServer(host=args.host, port=args.port, label="Robot Cell Optimizer")
+    if args.host not in ("127.0.0.1", "localhost", "::1"):
+        print(
+            f"WARNING: listening on {args.host}: other PCs on the network can open, change and save "
+            "projects (there is no login). Use --host 127.0.0.1 for this PC only.",
+            flush=True,
+        )
     guide = None
     try:
         guide = GuideServer(args.host, args.guide_port or server.get_port() + 1)
