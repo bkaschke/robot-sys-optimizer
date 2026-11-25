@@ -141,7 +141,7 @@ The STLs in `assets/parts/` are generated from these; regenerate them if the bui
 
 ## Environment
 
-- Windows 10, Git Bash or PowerShell. **Miniforge** is at `C:\Users\Ben\miniforge3`, not on PATH. The conda env **`rso`** (Python 3.12) is defined in `environment.yml`, the single source of dependencies.
+- Windows 10, Git Bash or PowerShell. **Miniforge** is at `C:\Users\Ben\miniforge3`, not on PATH. The conda env **`rso`** (Python 3.12) is defined in `environment.yml`, the single source of dependencies; `environment.lock.yml` (v14, `scripts/lock_env.py`) pins the exact versions tested, and CI builds from it.
 - Pinocchio and Coal come from conda-forge; there are no Windows wheels on PyPI. Pip-only packages (viser, yourdfpy, pydantic, trimesh, xacro) go in the `pip:` section of `environment.yml`.
 - **BLAS must be OpenBLAS.** The conda-forge MKL build kills the process (0xc06d007f) on any numpy matmul on this machine. `environment.yml` pins `libblas=*=*openblas`.
 - The old `.venv/` from M0 is obsolete (gitignored); do not use it.
@@ -163,6 +163,8 @@ $PY scripts/test_batches.py --fast        # skip the tests marked slow (plans, t
 # tests/conftest.py points RSO_WORKSPACE at a temporary folder: tests never write the user's workspace/
 $RUFF check . && $RUFF format --check .   # lint + format
 $PY scripts/make_portable.py              # dist/*-portable-<sha>.zip: last commit + conda-pack'd env (offline PCs; guide 2.5)
+                                          # v14: without headers / import libs / pytest / ruff (--full keeps them)
+$PY scripts/lock_env.py                   # environment.lock.yml = exact versions of rso (CI uses it); after an env change
 $PY scripts/make_golden_parts.py          # regenerate assets/parts/*.stl
 $PY scripts/import_ur_description.py <clone> ur20   # re-import a UR model (see the script docstring)
 ```

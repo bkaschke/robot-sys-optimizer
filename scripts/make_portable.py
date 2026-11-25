@@ -49,10 +49,45 @@ def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def copy_entries(src: zipfile.ZipFile, dst: zipfile.ZipFile, prefix: str) -> int:
-    n = 0
+# v14 #15: files of the env the app never uses at run time (headers, import libraries, build
+# metadata, the test and lint tools, packages' own test folders); left out of the zip
+DEV_DIRS = (
+    "Library/include/",
+    "include/",
+    "Library/lib/cmake/",
+    "Library/lib/pkgconfig/",
+    "Library/share/doc/",
+    "Library/share/man/",
+    "Lib/site-packages/pytest/",
+    "Lib/site-packages/_pytest/",
+    "Lib/site-packages/ruff/",
+)
+DEV_FILES = ("Library/bin/ruff.exe", "Scripts/ruff.exe", "Scripts/pytest.exe", "Scripts/py.test.exe")
+KEEP_TESTS = ("numpy/testing/",)  # imported at run time by numpy / scipy
+
+
+def runtime_only(name: str) -> bool:
+    """True for an env file the portable app needs (``name``: its path inside the env)."""
+    n = name.replace("\\", "/")
+    if n.startswith(DEV_DIRS) or n in DEV_FILES:
+        return False
+    low = n.lower()
+    if low.endswith((".lib", ".a")) and (low.startswith(("library/lib/", "libs/"))):
+        return False  # static / import libraries: only for building extensions
+    if "/site-packages/" in n and "/tests/" in n and not any(k in n for k in KEEP_TESTS):
+        return False
+    return True
+
+
+def copy_entries(
+    src: zipfile.ZipFile, dst: zipfile.ZipFile, prefix: str, keep=lambda name: True
+) -> tuple[int, int]:
+    n = skipped = 0
     for info in src.infolist():
         if info.is_dir():
+            continue
+        if not keep(info.filename):
+            skipped += info.file_size
             continue
         out = zipfile.ZipInfo(prefix + info.filename, date_time=info.date_time)
         out.external_attr = info.external_attr
@@ -60,7 +95,7 @@ def copy_entries(src: zipfile.ZipFile, dst: zipfile.ZipFile, prefix: str) -> int
         with src.open(info) as fi, dst.open(out, "w", force_zip64=True) as fo:
             shutil.copyfileobj(fi, fo, 1 << 20)
         n += 1
-    return n
+    return n, skipped
 
 
 def main(argv: list[str] | None = None) -> Path:
@@ -71,6 +106,9 @@ def main(argv: list[str] | None = None) -> Path:
     ap.add_argument("--out", type=Path, default=ROOT / "dist", help="output folder (default dist/)")
     ap.add_argument(
         "--no-maps", dest="maps", action="store_false", help="leave out the cached reachability maps (cache/)"
+    )
+    ap.add_argument(  # v14 #15
+        "--full", dest="slim", action="store_false", help="keep the development files (headers, pytest, ruff)"
     )
     a = ap.parse_args(argv)
 
@@ -91,9 +129,11 @@ def main(argv: list[str] | None = None) -> Path:
         tmp_final = final.with_suffix(".part")
         with zipfile.ZipFile(tmp_final, "w", zipfile.ZIP_DEFLATED, allowZip64=True) as z:
             with zipfile.ZipFile(repo_zip) as r:
-                n_repo = copy_entries(r, z, f"{TOP}/")
+                n_repo, _ = copy_entries(r, z, f"{TOP}/")
             with zipfile.ZipFile(env_zip) as e:
-                n_env = copy_entries(e, z, f"{TOP}/env/")
+                n_env, skipped = copy_entries(
+                    e, z, f"{TOP}/env/", runtime_only if a.slim else (lambda _: True)
+                )
             z.writestr(f"{TOP}/Start Robot Optimizer.bat", START.replace("\n", "\r\n"))
             maps = sorted((ROOT / "cache" / "reachability").glob("*.npz")) if a.maps else []
             for m in maps:  # prebuilt reachability maps: no ~1 min build on the target PC
@@ -101,7 +141,7 @@ def main(argv: list[str] | None = None) -> Path:
         tmp_final.replace(final)
     print(
         f"Done: {final} ({final.stat().st_size / 2**20:.0f} MB; {n_repo} repo files, {n_env} env files, "
-        f"{len(maps)} reachability maps)"
+        f"{len(maps)} reachability maps; {skipped / 2**20:.0f} MB of development files left out)"
     )
     return final
 

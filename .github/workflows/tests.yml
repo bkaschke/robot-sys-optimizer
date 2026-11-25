@@ -38,7 +38,7 @@ jobs:
       - uses: conda-incubator/setup-miniconda@v3
         with:
           miniforge-version: latest
-          environment-file: environment.yml
+          environment-file: environment.lock.yml  # v14 #15: the tested versions, not the newest
           activate-environment: rso
           use-mamba: true
 
