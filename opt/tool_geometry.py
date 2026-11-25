@@ -45,6 +45,8 @@ class GeometrySettings:
     bend_step: float = 0.0  # v8 T17: bend angles in multiples of this (deg; 0 = free)
     robust: dict | None = None  # v8 T12: {"tolerance": ToleranceSettings, "measure": str}
     planner: PlannerSettings = field(default_factory=lambda: PlannerSettings(refine_evals=12))
+    # v14 #5: the exact check's joint margin / clearance (Optimize -> Check); None = the defaults
+    check: object = None  # core.feasibility.CheckSettings
 
 
 @dataclass

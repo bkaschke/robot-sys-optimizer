@@ -107,6 +107,11 @@ class OptimizeTab:
 
     # --- running -------------------------------------------------------------------------
 
+    def check_settings(self) -> CheckSettings:
+        """Joint margin and clearance of every exact check: this panel's check, the station
+        planner and the tool optimizer (v14 #5: the planners used the defaults)."""
+        return CheckSettings(joint_margin_deg=self.joint_margin.value, clearance=self.clearance.value / 1000)
+
     def _build_checker(self) -> FeasibilityChecker:
         s = self.s
         if s.tool_model is None or s.part is None:
@@ -116,9 +121,7 @@ class OptimizeTab:
         if s.robot is None:
             raise ValueError("choose a robot first (tab 1 Robot & cell)")
         robot = Robot(s.robot.spec)  # private Pinocchio data for this thread
-        settings = CheckSettings(
-            joint_margin_deg=self.joint_margin.value, clearance=self.clearance.value / 1000
-        )
+        settings = self.check_settings()
         sites = s.sites()  # carrier bodies collide with the arm and tool too
         bb, wb = sites.scene_bodies() if sites is not None else ([], [])
         scene = CollisionScene(

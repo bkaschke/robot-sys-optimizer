@@ -56,27 +56,30 @@ class CheckerSpec:
     world_bodies: list = field(default_factory=list)
     obstacles: list = field(default_factory=list)
     collision: object = None  # v12 #10: the parent's core.collision_config.CollisionConfig
+    check: object = None  # v14 #5: core.feasibility.CheckSettings (clearance -> scene margins)
 
     def build(self):
-        from core.collision import CollisionScene
-        from core.feasibility import FeasibilityChecker
+        from core.collision import CollisionScene, Margins
+        from core.feasibility import CheckSettings, FeasibilityChecker
         from core.ik import make_ik
         from core.robot import Robot
 
         robot = Robot(self.robot_spec)
+        check = self.check or CheckSettings()
         scene = CollisionScene(
             robot,
             self.tool,
             self.mesh,
             self.T_world_base,
             self.T_world_part,
+            Margins(clearance=check.clearance),
             base_bodies=self.base_bodies,
             world_bodies=self.world_bodies,
             obstacles=self.obstacles,
             config=self.collision,
         )
         return FeasibilityChecker(
-            robot, make_ik(robot), self.tool, scene, self.T_world_base, self.T_world_part
+            robot, make_ik(robot), self.tool, scene, self.T_world_base, self.T_world_part, check
         )
 
     def key(self) -> str:

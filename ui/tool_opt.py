@@ -238,6 +238,7 @@ class ToolOptPanel:
             L_tol=self.tol.value / 1000, shape_evals=int(self.shape_evals.value), shape_method=self.shape.key
         )
         st.objective = self.objective.key
+        st.check = self.check_settings() if getattr(self, "check_settings", None) else None  # v14 #5
         st.loop = self.loop.key
         st.start = self.start_shape.key
         if self.tolerance_settings is not None:  # v8 T12: robust objective (Results tolerance offsets)

@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import trimesh
 
-from core.collision import CollisionScene
+from core.collision import CollisionScene, Margins
 from core.feasibility import CheckSettings, FeasibilityChecker
 from core.ik import make_ik
 from core.robot import Robot
@@ -68,19 +68,19 @@ class _Evaluator:
     def checker(self, v: ExtensionValues) -> FeasibilityChecker:
         tm = self.tool(v)
         bb, wb = self.sites.scene_bodies() if hasattr(self.sites, "scene_bodies") else ([], [])
+        check = getattr(self.st, "check", None) or CheckSettings()  # v14 #5: as the planner checks
         scene = CollisionScene(
             self.robot,
             tm,
             self.part,
             self.T_base0,
             self.T_part,
+            Margins(clearance=check.clearance),
             base_bodies=bb,
             world_bodies=wb,
             obstacles=self.obstacles,
         )
-        checker = FeasibilityChecker(
-            self.robot, self.ik, tm, scene, self.T_base0, self.T_part, CheckSettings()
-        )
+        checker = FeasibilityChecker(self.robot, self.ik, tm, scene, self.T_base0, self.T_part, check)
         checker.cancelled = self.cancelled
         return checker
 

@@ -56,21 +56,31 @@ def session_from(payload: dict):
     return s
 
 
-def build_checker(s, robot, sites, workers: int, say, emit):
+def build_checker(s, robot, sites, workers: int, say, emit, check=None):
     """The exact checker of the planners (part, carrier bodies, stay-out zones), with a check
-    pool (v8 T2) when ``workers`` > 1 (kept for the next job with the same setup)."""
-    from core.collision import CollisionScene
-    from core.feasibility import FeasibilityChecker
+    pool (v8 T2) when ``workers`` > 1 (kept for the next job with the same setup). ``check``
+    (v14 #5): the joint margin and clearance of Optimize -> Check (None: the defaults)."""
+    from core.collision import CollisionScene, Margins
+    from core.feasibility import CheckSettings, FeasibilityChecker
     from core.ik import make_ik
 
+    check = check or CheckSettings()
     mesh = s.part_mesh()
     T_base0, T_part = s.T_world_base.copy(), s.part.T_world_part.copy()
     bb, wb = sites.scene_bodies() if sites is not None else ([], [])
     obstacles = s.obstacle_entries()  # stay-out zones
     scene = CollisionScene(
-        robot, s.tool_model, mesh, T_base0, T_part, base_bodies=bb, world_bodies=wb, obstacles=obstacles
+        robot,
+        s.tool_model,
+        mesh,
+        T_base0,
+        T_part,
+        Margins(clearance=check.clearance),
+        base_bodies=bb,
+        world_bodies=wb,
+        obstacles=obstacles,
     )
-    checker = FeasibilityChecker(robot, make_ik(robot), s.tool_model, scene, T_base0, T_part)
+    checker = FeasibilityChecker(robot, make_ik(robot), s.tool_model, scene, T_base0, T_part, check)
     if workers > 1:
         from opt.parallel import CheckerSpec, pool_for
 
@@ -78,6 +88,7 @@ def build_checker(s, robot, sites, workers: int, say, emit):
         try:
             cs = CheckerSpec(robot.spec, s.tool_model, mesh, T_base0, T_part, bb, wb, obstacles)
             cs.collision = scene.config  # v12 #10: the collision settings, one value
+            cs.check = check  # v14 #5
             checker.pool = pool_for(cs, workers)
         except Exception as err:  # e.g. a setup object that doesn't pickle: run serially
             emit("warn", f"parallel checks off for this run ({type(err).__name__}: {err})")
@@ -136,7 +147,7 @@ def station_job(payload: dict, emit, cancelled) -> dict:
         cancelled=cancelled,
         any_offset=s.tool.extension.type in ("pose", "bent2"),  # shared flange map (pose, two bends)
     )
-    checker = build_checker(s, robot, sites, int(spec.get("workers", 1)), say, emit)
+    checker = build_checker(s, robot, sites, int(spec.get("workers", 1)), say, emit, spec.get("check"))
     emit("max_manip", float(rmap.max_manip))  # the Results card: manipulability in % (not saved)
     args = dict(t=t, T_base0=T_base0, fp=fp, weights=spec["weights"], settings=settings, L=L, L_ref=L_ref)
     rules = spec.get("rules")
@@ -325,7 +336,7 @@ def tolerance_job(payload: dict, emit, cancelled):
     def say(msg: str, f: float) -> None:
         emit("progress", (msg, f))
 
-    checker = build_checker(s, robot, s.sites(), int(spec.get("workers", 1)), say, emit)
+    checker = build_checker(s, robot, s.sites(), int(spec.get("workers", 1)), say, emit, spec.get("check"))
     T_stops = [station_pose(s.base, st, s.T_world_base) for st in sol.stations]
     return tolerance_check(
         checker,
@@ -364,7 +375,7 @@ def edge_job(payload: dict, emit, cancelled):
     pts = ec.edge_points(s.part_mesh(), ids, P, N, stop_of, zone_of, low, spacing=h)
     for g in ec.two_sided(ids, P, N, {int(p.id): p.group for p in s.targets.points}, h):  # v12 #5
         emit("warn", f"group **{g}** has targets on opposite sides of the part; no edge points between them")
-    checker = build_checker(s, robot, s.sites(), int(spec.get("workers", 1)), say, emit)
+    checker = build_checker(s, robot, s.sites(), int(spec.get("workers", 1)), say, emit, spec.get("check"))
     t = world_targets(s)
     group = {int(pid): g for pid, g in zip(t.ids, t.groups, strict=True)}
     T_stops = [station_pose(s.base, st, s.T_world_base) for st in sol.stations]

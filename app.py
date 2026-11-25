@@ -450,6 +450,7 @@ def build_app(
 
     # v14 #1: stopped before another project replaces this one; busy for clear_stale
     job_guard.register(session, stations, tool_opt, sim, compare, frame, batch, tolerance, edge, optimize)
+    stations.check_settings = tool_opt.check_settings = optimize.check_settings  # v14 #5: one source
     fresh: set[str] = set()  # plan keys seen up to date (ui.staleness)
 
     def clear_stale() -> None:

@@ -63,6 +63,7 @@ class StationsPanel:
         self._thread: threading.Thread | None = None
         self._cancel = threading.Event()
         self.on_done: Callable | None = None  # v10 T10: (best plan) after a full run, e.g. the edge check
+        self.check_settings: Callable | None = None  # v14 #5: set by app.py (Optimize -> Check)
         self.on_start: Callable[[], None] | None = None  # set by app.py: e.g. clear old paths
         gui = server.gui
         self.folder = gui.add_folder("Station planner")
@@ -246,6 +247,7 @@ class StationsPanel:
         from ui import jobs
 
         spec = {"settings": settings, "weights": weights, "rules": None, "workers": jobs.CHECK_WORKERS}
+        spec["check"] = self.check_settings() if self.check_settings else None  # v14 #5
         from ui.radius_ui import log_fit, skip_ids
 
         log_fit(s)  # v10 T12: points below the tool's minimum radius
