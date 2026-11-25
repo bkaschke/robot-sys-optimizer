@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -79,6 +80,22 @@ def runtime_only(name: str) -> bool:
     return True
 
 
+UNPACK_SCRIPT = "Scripts/conda-unpack-script.py"
+_RECORD = re.compile(r"^\('(?P<path>(?:[^'\\]|\\.)+)', '.*', '(?:text|binary)'\),\s*$")
+
+
+def without_left_out(script: str, keep) -> str:
+    """conda-unpack's script without the prefix records of files left out of the zip (it stops
+    at the first missing file, so the files after it were not fixed: found 2026-11-24)."""
+    out = []
+    for line in script.splitlines(keepends=True):
+        m = _RECORD.match(line)
+        if m and not keep(m.group("path").replace("\\\\", "/")):
+            continue
+        out.append(line)
+    return "".join(out)
+
+
 def copy_entries(
     src: zipfile.ZipFile, dst: zipfile.ZipFile, prefix: str, keep=lambda name: True
 ) -> tuple[int, int]:
@@ -88,6 +105,14 @@ def copy_entries(
             continue
         if not keep(info.filename):
             skipped += info.file_size
+            continue
+        if info.filename.replace("\\", "/") == UNPACK_SCRIPT:
+            text = without_left_out(src.read(info).decode("utf-8"), keep)
+            out = zipfile.ZipInfo(prefix + info.filename, date_time=info.date_time)
+            out.external_attr = info.external_attr
+            out.compress_type = zipfile.ZIP_DEFLATED
+            dst.writestr(out, text.encode("utf-8"))
+            n += 1
             continue
         out = zipfile.ZipInfo(prefix + info.filename, date_time=info.date_time)
         out.external_attr = info.external_attr
