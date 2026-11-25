@@ -1,0 +1,23 @@
+{
+  "rail_long_part": {
+    "example": "rail_long_part",
+    "shown_s": 10.22,
+    "memory_mb": 230,
+    "browser": "not measured (--browser for headless Edge; or time it by eye in a window)",
+    "memory_mb_end": 230
+  },
+  "mobile_amr": {
+    "example": "mobile_amr",
+    "shown_s": 10.41,
+    "memory_mb": 234,
+    "browser": "not measured (--browser for headless Edge; or time it by eye in a window)",
+    "memory_mb_end": 234
+  },
+  "gantry_overhead": {
+    "example": "gantry_overhead",
+    "shown_s": 10.33,
+    "memory_mb": 231,
+    "browser": "not measured (--browser for headless Edge; or time it by eye in a window)",
+    "memory_mb_end": 231
+  }
+}
