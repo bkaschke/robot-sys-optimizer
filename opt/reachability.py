@@ -14,8 +14,11 @@ spins and IK branches). Built once per (robot, TCP offset, settings) and cached 
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
+import os
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,6 +29,31 @@ from core.ik import make_ik
 from core.robot import Robot
 
 MAP_VERSION = 1
+
+_CODE_FILES = {  # spec.ik -> its solver module (core/ik/...)
+    "ur_analytic": "ur.py",
+    "opw": "opw.py",
+    "offset_wrist": "offset_wrist.py",
+    "numeric": "numeric.py",
+}
+
+
+@functools.lru_cache(maxsize=8)
+def code_version(ik: str | None) -> str:
+    """Hash of the sources a map depends on: this module, the IK interface and the robot's
+    solver (line endings normalized). A change to any of them builds new maps."""
+    root = Path(__file__).resolve().parents[1]
+    files = [root / "opt" / "reachability.py", root / "core" / "ik" / "__init__.py"]
+    if ik in _CODE_FILES:
+        files.append(root / "core" / "ik" / _CODE_FILES[ik])
+    if ik == "offset_wrist":
+        files.append(root / "core" / "ik" / "offset_wrist_nb.py")
+    h = hashlib.sha256()
+    for f in files:
+        h.update(f.read_bytes().replace(b"\r\n", b"\n"))
+    return h.hexdigest()[:16]
+
+
 CACHE_DIR = Path(__file__).resolve().parents[1] / "cache" / "reachability"
 
 
@@ -156,6 +184,10 @@ class ReachMap:
         urdf = (robot.spec.folder / robot.spec.urdf).read_bytes().replace(b"\r\n", b"\n")
         payload = {
             "v": MAP_VERSION,
+            # v14 #10: the solver and the code that builds the map (an IK fix or another spec.ik
+            # for the same URDF served stale maps; MAP_VERSION had to be bumped by hand)
+            "ik": robot.spec.ik,
+            "code": code_version(robot.spec.ik),
             "robot": robot.spec.name,
             "urdf": hashlib.sha256(urdf).hexdigest(),
             "dh": robot.spec.dh.model_dump() if robot.spec.dh else None,
@@ -190,11 +222,17 @@ class ReachMap:
             )
         m = cls.build(robot, T_flange_tcp, settings, progress, cancelled)
         cache_dir.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp.npz")
+        # v14 #10: a name of its own per writer (batch part processes may build the same map)
+        tmp = path.with_name(f"{path.stem}.{os.getpid()}.{threading.get_ident()}.tmp.npz")
         np.savez_compressed(
             tmp, r0=m.r0, z0=m.z0, res=m.res, dirs=m.dirs, reach=m.reach, manip=m.manip, max_manip=m.max_manip
         )
-        tmp.replace(path)
+        try:
+            tmp.replace(path)
+        except PermissionError:  # Windows: another process is reading the same map just now
+            if not path.is_file():
+                raise
+            tmp.unlink(missing_ok=True)  # theirs is the same map
         return m
 
     # --- queries -----------------------------------------------------------------------------
