@@ -6,7 +6,7 @@ import trimesh
 import viser
 
 from opt.approach_cones import bend_candidates, cap_directions, free_directions
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def test_cap_directions_stay_in_the_cone():
@@ -49,7 +49,7 @@ def test_bend_candidates_from_cones():
 def test_cone_seeds_and_display_on_the_rail():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8873, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         assert app["project"].load_example("rail_long_part")

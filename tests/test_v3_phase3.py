@@ -11,14 +11,14 @@ from core.ik import best_copies, expand_to_limits, make_ik
 from core.ik.ur import solve_batch
 from core.robot import Robot
 from opt.contour import SIDES, ContourSites
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 @pytest.fixture(scope="module")
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8792, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

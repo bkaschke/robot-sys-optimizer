@@ -14,6 +14,7 @@ from core.process import PRESETS, apply_preset
 from core.schema import TCP, EndEffector, Extension, ExtensionValues, Pose
 from core.tool import ToolModel, list_tools, load_tool, save_tool
 from core.transforms import rpy_to_matrix
+from tests.helpers import free_port
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -123,7 +124,7 @@ def test_library_round_trip(tmp_path, monkeypatch):
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8766, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     state = build_app(server)
     yield state
     server.stop()

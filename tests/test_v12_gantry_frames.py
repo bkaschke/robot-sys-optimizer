@@ -24,7 +24,7 @@ from opt.frame_place import (
     swept_outline,
     with_frame,
 )
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 E = SimpleNamespace(client=None)
 
@@ -33,7 +33,7 @@ E = SimpleNamespace(client=None)
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8986, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     st["builder_window"].stop()

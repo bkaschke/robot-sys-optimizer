@@ -8,7 +8,7 @@ from shapely.geometry import Point
 
 from core.schema import Pose, Primitive
 from opt.navigate import resample, route
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def test_route_goes_around_a_disc():
@@ -33,7 +33,7 @@ def test_route_goes_around_a_disc():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8811, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

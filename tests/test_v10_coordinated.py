@@ -37,10 +37,10 @@ def test_rail_both_ways_cycle_times_compared():
     import viser
 
     from app import build_app
-    from tests.helpers import confirm_all
+    from tests.helpers import confirm_all, free_port
     from ui.sim_fields import MOTION, motion_line
 
-    server = viser.ViserServer(host="127.0.0.1", port=8949, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         s, sim = app["session"], app["sim"]

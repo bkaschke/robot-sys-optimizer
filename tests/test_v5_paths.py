@@ -8,7 +8,7 @@ import viser
 from core.export import station_pose
 from core.paths import CSV_COLUMNS, ordered_sequences, path_csv, trace
 from core.patterns import PATTERNS, PatternSettings, crossing_lifts, order_points
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 GRID = np.array([(x, y, 0.0) for y in np.arange(0, 0.2, 0.02) for x in np.arange(0, 0.3, 0.02)])
 UP = np.tile((0, 0, 1.0), (len(GRID), 1))
@@ -61,7 +61,7 @@ def test_crossing_moves_lift():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8804, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

@@ -4,7 +4,7 @@ meshes, gizmo size / always on top."""
 import pytest
 import viser
 
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 from ui.widgets import GizmoStyle
 
 
@@ -12,7 +12,7 @@ from ui.widgets import GizmoStyle
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8797, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

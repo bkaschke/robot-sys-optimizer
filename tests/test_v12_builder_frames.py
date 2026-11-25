@@ -17,6 +17,7 @@ import viser
 from viser._gui_api import UploadedFile
 
 from core.transforms import pose_to_matrix
+from tests.helpers import free_port
 from ui import package_load
 from ui.package_frames import frames
 from ui.precision import DIGITS, wants
@@ -54,7 +55,7 @@ def builder(tmp_path):
         project_dir = tmp_path
         robot_name = "ur20"
 
-    server = viser.ViserServer(host="127.0.0.1", port=8987, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     yield PackageBuilder(server, S())
     server.stop()
 
@@ -110,7 +111,7 @@ def test_no_step_csys_and_other_kinds(builder, steps):
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8988, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield server, st
     st["builder_window"].stop()

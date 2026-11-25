@@ -14,6 +14,7 @@ import viser
 from core import surface_radius as sr
 from core.schema import Solution, Station, TargetGroup, TargetPoint, Targets
 from tests.fillet_part import fillet_corner, fillet_point
+from tests.helpers import free_port
 
 E = SimpleNamespace(client=None)
 R = 0.010  # fillet radius
@@ -73,7 +74,7 @@ def test_fit_lines_and_tcp_choice():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8935, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     st["builder_window"].stop()

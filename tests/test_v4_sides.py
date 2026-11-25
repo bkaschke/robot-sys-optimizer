@@ -8,14 +8,14 @@ import viser
 from core.standoff import footprint
 from core.transforms import make_T, rpy_to_matrix
 from opt.contour import ContourSites
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 @pytest.fixture(scope="module")
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8800, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

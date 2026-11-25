@@ -7,7 +7,7 @@ import pytest
 import viser
 
 from core.cycle_time import CycleSettings, joint_move_time, trapezoid
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def test_trapezoid_by_hand():
@@ -32,7 +32,7 @@ def test_joint_move_is_the_slowest_joint_capped_by_its_limit():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8855, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

@@ -8,6 +8,7 @@ import pytest
 import viser
 
 from core.transforms import make_T, rpy_to_matrix
+from tests.helpers import free_port
 from ui.joystick import PREFIX, pad_html, parse, step_values
 
 
@@ -15,7 +16,7 @@ from ui.joystick import PREFIX, pad_html, parse, step_values
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8827, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

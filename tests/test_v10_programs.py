@@ -28,9 +28,9 @@ def _ur_T(s: str) -> np.ndarray:
 @pytest.fixture(scope="module")
 def built():
     from app import build_app
-    from tests.helpers import confirm_all
+    from tests.helpers import confirm_all, free_port
 
-    server = viser.ViserServer(host="127.0.0.1", port=8959, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     app = build_app(server)
     s = app["session"]
     assert app["project"].load_example("rail_long_part")

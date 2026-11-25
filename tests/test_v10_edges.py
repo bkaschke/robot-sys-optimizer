@@ -21,6 +21,7 @@ from core.schema import Pose, Primitive, Solution, Station, TargetGroup, Zone
 from core.stayout import obstacles, scene_entries
 from core.tool import ToolModel, load_tool
 from core.transforms import make_T
+from tests.helpers import free_port
 
 REPO = Path(__file__).resolve().parents[1]
 T_PART = make_T(p=(0.9, 0.0, 0.3))
@@ -153,7 +154,7 @@ def app():
 
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8931, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

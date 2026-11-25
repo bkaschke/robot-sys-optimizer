@@ -11,7 +11,7 @@ import time
 import pytest
 import viser
 
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 from ui import job_guard
 from ui.session import Session
 
@@ -78,7 +78,7 @@ def test_stop_all_cancels_and_the_generation_drops_late_results():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8991, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

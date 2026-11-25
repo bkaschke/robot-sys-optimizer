@@ -11,6 +11,7 @@ from core import golden_parts as gp
 from core import target_tools as tt
 from core import targets as tg
 from core.transforms import make_T
+from tests.helpers import free_port
 
 PLATE_TOP = 0.02
 
@@ -93,7 +94,7 @@ def click_top(x, y):
 def app(tmp_path):
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8774, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     state = build_app(server)  # flat plate at (1, 0, 0.5)
     state["session"].project_dir = tmp_path
     state["session"].targets = state["session"].targets.model_copy(update={"points": []})

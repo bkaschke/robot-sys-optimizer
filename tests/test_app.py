@@ -8,12 +8,13 @@ import viser
 
 from app import TABS, build_app
 from core.transforms import make_T, rpy_to_matrix, wxyz_to_matrix
+from tests.helpers import free_port
 from ui.session import Session, load_project, save_project
 
 
 @pytest.fixture(scope="module")
 def app():
-    server = viser.ViserServer(host="127.0.0.1", port=8765, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     state = build_app(server)
     yield server, state
     server.stop()

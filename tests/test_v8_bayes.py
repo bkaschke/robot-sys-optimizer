@@ -5,7 +5,7 @@ import pytest
 import viser
 
 from opt.refine_bayes import make_search
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def _run(method, f, x0, lo, hi, budget, seed=1):
@@ -50,7 +50,7 @@ def test_gp_survives_rejected_candidates():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8859, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

@@ -4,7 +4,7 @@ import pytest
 import viser
 
 from core.robot import Robot, list_robots
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def test_new_robots_load_and_solve_ik():
@@ -26,7 +26,7 @@ def test_new_robots_load_and_solve_ik():
 def test_compare_two_robots_matches_normal_plans():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8858, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         assert app["project"].load_example("rail_long_part")

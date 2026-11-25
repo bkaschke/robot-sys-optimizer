@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from tests.helpers import free_port
 from ui.session import Session, load_project
 
 
@@ -82,7 +83,7 @@ def app():
 
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8853, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     st["builder_window"].stop()

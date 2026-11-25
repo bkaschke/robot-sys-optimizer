@@ -8,7 +8,7 @@ from shapely.geometry import LineString, Point
 from core.schema import Base, CarrierJoints, Pose
 from core.transforms import pose_to_matrix
 from opt.frame_place import FrameSettings, candidate_frames
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def _fp():
@@ -55,7 +55,7 @@ def test_gantry_candidates_along_and_across():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8849, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     st["builder_window"].stop()

@@ -8,6 +8,7 @@ import viser
 from core.robot import Robot
 from opt.tool_eval import _Evaluator
 from opt.tool_geometry import GeometrySettings
+from tests.helpers import free_port
 from ui.staleness import STEP_COMPONENTS, confirm_step
 from ui.stations import part_footprint, world_targets
 
@@ -16,7 +17,7 @@ from ui.stations import part_footprint, world_targets
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8995, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     assert st["project"].load_example("rail_long_part")
     yield st

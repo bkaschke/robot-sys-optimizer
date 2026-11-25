@@ -27,7 +27,7 @@ from core.transforms import make_T
 from opt.placement import Targets
 from opt.reachability import OffsetMap, ReachMap, is_straight, map_for_tool
 from opt.tool_geometry import GeometrySettings, optimize_tool
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 REPO = Path(__file__).resolve().parents[1]
 CLEARANCE = 0.01
@@ -175,7 +175,7 @@ def test_gui_finds_and_applies_shortest_tool():
 
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8770, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         state = build_app(server)
         s, cell, tab = state["session"], state["cell"], state["targets"]

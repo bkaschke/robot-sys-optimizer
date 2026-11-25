@@ -5,7 +5,7 @@ import pytest
 import viser
 
 from opt.pareto import dominates, front, measures, vector
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def test_front_keeps_only_non_dominated_items():
@@ -30,7 +30,7 @@ def test_front_keeps_only_non_dominated_items():
 def test_pareto_objective_on_the_rail():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8860, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         assert app["project"].load_example("rail_long_part")
@@ -68,7 +68,7 @@ def test_pareto_objective_on_the_rail():
 def test_tool_optimizer_pareto_designs():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8869, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         assert app["project"].load_example("rail_long_part")

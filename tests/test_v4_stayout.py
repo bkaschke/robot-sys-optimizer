@@ -9,7 +9,7 @@ from core.collision import CollisionScene
 from core.robot import Robot
 from core.schema import Pose, Primitive
 from core.stayout import carrier_clear, obstacles, scene_entries
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 from ui.staleness import solution_changes
 
 
@@ -41,7 +41,7 @@ def test_arm_collides_with_a_zone_around_its_wrist():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8799, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

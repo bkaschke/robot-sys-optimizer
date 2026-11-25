@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 import viser
 
+from tests.helpers import free_port
 from ui.floor import MARGIN, MIN_SIZE, cell_points, grid_layout
 
 
@@ -28,7 +29,7 @@ def test_grid_layout_minimum_and_growth():
 def test_floor_fits_the_examples_and_gizmos_go_off_on_confirm():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8887, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         floor, s = app["floor"], app["session"]
@@ -66,7 +67,7 @@ def test_loaded_confirmed_steps_start_with_gizmos_off(step):
     from app import build_app
     from ui.staleness import confirm_step
 
-    server = viser.ViserServer(host="127.0.0.1", port=8888, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         wf, objects = app["workflow"], app["objects"]

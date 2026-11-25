@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import viser
 
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 from ui import jobs
 
 
@@ -14,7 +14,7 @@ from ui import jobs
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8852, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     from opt.parallel import shutdown_all

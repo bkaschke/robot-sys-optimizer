@@ -6,7 +6,7 @@ import pytest
 import viser
 
 from opt.areas import _proposals, components, grow, neighbour_graph, split_stops
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 LINE = np.array([(x, 0.0, 0.0) for x in np.linspace(-3, 3, 25)])
 
@@ -43,7 +43,7 @@ def test_region_growing_gives_contiguous_stops():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8805, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

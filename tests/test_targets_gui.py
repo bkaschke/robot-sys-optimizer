@@ -10,6 +10,7 @@ import viser
 from core import golden_parts as gp
 from core import targets as tg
 from core.transforms import make_T, rpy_to_matrix
+from tests.helpers import free_port
 from ui.session import Session, load_project, save_project
 from ui.targets_ui import target_tcp_pose
 
@@ -29,7 +30,7 @@ T_PART = make_T(rpy_to_matrix((0.2, -0.1, 0.8)), (1.1, -0.2, 0.6))
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8767, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     state = build_app(server)
     cell = state["cell"]
     cell.part_choice.value = "curved_panel"

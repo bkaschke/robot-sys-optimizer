@@ -3,14 +3,14 @@
 import pytest
 import viser
 
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 @pytest.fixture(scope="module")
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8783, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     app = build_app(server)
     app["server"] = server
     assert app["project"].load_example("rail_long_part")
@@ -70,7 +70,7 @@ def test_jog_panel_docked_below_the_tree(monkeypatch):
     from ui import log_panel
 
     keep = log_panel._panel  # a second app replaces the module's log panel: put it back after
-    server = viser.ViserServer(host="127.0.0.1", port=8784, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         objects = app["objects"]

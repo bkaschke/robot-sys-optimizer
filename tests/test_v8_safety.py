@@ -15,7 +15,7 @@ from core.robot import Robot
 from core.schema import Primitive
 from core.stayout import obstacles
 from opt.cost import wrap_excess
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def test_wrap_excess_counts_joint6_turn_beyond_the_limit():
@@ -76,7 +76,7 @@ def test_reduced_speed_zones_slow_the_cycle_and_do_not_block():
 def test_safety_view_and_wrap_term_on_the_rail():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8876, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         assert app["project"].load_example("rail_long_part")

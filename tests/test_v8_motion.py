@@ -9,7 +9,7 @@ from core.collision import CollisionScene
 from core.motion_check import check_moves
 from core.paths import PathPlan, PathSample, StationPath
 from core.robot import Robot
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 class _Checker:
@@ -52,7 +52,7 @@ def test_a_sweep_through_a_wall_between_two_clear_poses_is_flagged():
 def test_example_paths_pass_the_motion_check():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8856, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         assert app["project"].load_example("rail_long_part")

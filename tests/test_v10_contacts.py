@@ -13,7 +13,7 @@ import viser
 from core.schema import Pose
 from core.transforms import make_T, pose_to_matrix
 from core.urdf_package import Frame, Package, Part, check, to_tool
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 E = SimpleNamespace(client=None)
 
@@ -80,7 +80,7 @@ def test_package_yaml_round_trip(tmp_path):
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8933, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     st["builder_window"].stop()

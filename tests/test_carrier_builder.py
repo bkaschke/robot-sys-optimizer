@@ -22,6 +22,7 @@ from core.schema import Base, CarrierJoints, Pose, Primitive, Standoffs
 from core.standoff import distance_3d
 from core.tool import ToolModel, load_tool
 from core.transforms import make_T
+from tests.helpers import free_port
 from tests.test_carriers import mobile_base, rail_base
 
 REPO = Path(__file__).resolve().parents[1]
@@ -224,7 +225,7 @@ def gui(tmp_path):
 
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8772, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         state = build_app(server)
         state["session"].project_dir = tmp_path

@@ -6,7 +6,7 @@ import pytest
 import viser
 
 from core.standoff import distance_3d
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 from ui.project_panel import list_examples
 
 
@@ -14,7 +14,7 @@ from ui.project_panel import list_examples
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8773, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     yield build_app(server)
     server.stop()
 

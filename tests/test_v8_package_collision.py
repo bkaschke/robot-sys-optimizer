@@ -25,6 +25,7 @@ from core.urdf_package import (
     write_package,
     zip_folder,
 )
+from tests.helpers import free_port
 
 
 @pytest.fixture(autouse=True)
@@ -177,7 +178,7 @@ def test_builder_collision_folder(tmp_path):
         project_dir = tmp_path
         robot_name = "ur20"
 
-    server = viser.ViserServer(host="127.0.0.1", port=8833, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         b = PackageBuilder(server, S())
         (b.work / "meshes").mkdir(parents=True)

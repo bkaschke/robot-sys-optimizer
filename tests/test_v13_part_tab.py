@@ -7,13 +7,14 @@ import viser
 
 from core import part_package as pp
 from core.schema import TargetGroup, TargetPoint, Targets
+from tests.helpers import free_port
 
 
 @pytest.fixture(scope="module")
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8986, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     a = build_app(server)
     yield a
     a["builder_window"].stop()

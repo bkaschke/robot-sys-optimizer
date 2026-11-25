@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 import viser
 
+from tests.helpers import free_port
 from ui.targets_ui import STATUS_COLORS
 
 
@@ -22,7 +23,7 @@ class FakeClick:
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8768, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     state = build_app(server)
     cell, tab = state["cell"], state["targets"]
     cell.part_pose.xyz.value = (900.0, 0.0, 300.0)  # flat plate, as in the golden scene

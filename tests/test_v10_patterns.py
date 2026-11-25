@@ -7,6 +7,7 @@ from core.path_order import ordered_sequences
 from core.patterns import GROUP_DEFAULT, PATTERNS, PatternSettings, order_points
 from core.patterns_surface import boundary, surface_distance, turn_lifts
 from core.schema import Solution, Station, TargetGroup
+from tests.helpers import free_port
 
 H = 0.02  # point spacing
 
@@ -100,7 +101,7 @@ def test_app_group_pattern_and_turn_lift_reach_the_paths():
     from app import build_app
     from ui import sim_fields
 
-    server = viser.ViserServer(host="127.0.0.1", port=8945, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         s, sim = app["session"], app["sim"]

@@ -74,9 +74,9 @@ def test_rail_paths_timed_and_played_at_program_timing():
     import viser
 
     from app import build_app
-    from tests.helpers import confirm_all
+    from tests.helpers import confirm_all, free_port
 
-    server = viser.ViserServer(host="127.0.0.1", port=8939, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         s, sim, cyc = app["session"], app["sim"], app["cycle"]

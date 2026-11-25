@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 import viser
 
+from tests.helpers import free_port
 from tests.test_v13_batch import RAIL, make_parts
 from ui.batch_view import table
 
@@ -38,7 +39,7 @@ def test_switch_between_parts(tmp_path):
     out = tmp_path / "out"
     rows = run_batch(RAIL, make_parts(tmp_path / "parts"), out, workers=2)
     assert all(r["status"] == "done" for r in rows), rows
-    server = viser.ViserServer(host="127.0.0.1", port=8988, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         view, s = app["batch_view"], app["session"]
@@ -56,7 +57,7 @@ def test_switch_between_parts(tmp_path):
             assert sim.plan is not None and len(sim.plan.samples) > 0  # paths built when opened
             assert view.report_path(name).is_file()
         # remembered for the next start
-        app2_server = viser.ViserServer(host="127.0.0.1", port=8990, verbose=False)
+        app2_server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
         try:
             app2 = build_app(app2_server)
             assert app2["batch_view"].data is not None and app2["batch_view"].out == out

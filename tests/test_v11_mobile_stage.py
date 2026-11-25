@@ -12,6 +12,7 @@ import viser
 from core.carrier import Carrier
 from core.schema import Base
 from core.urdf_package import to_base, write_package
+from tests.helpers import free_port
 from ui.package_presets import CHASSIS, PLATE, add_mobile_base, add_vertical_stage
 
 
@@ -23,7 +24,7 @@ def builder(tmp_path):
         project_dir = tmp_path
         robot_name = "ur20"
 
-    server = viser.ViserServer(host="127.0.0.1", port=8977, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     b = PackageBuilder(server, S())
     b._set_kind("mobile")
     yield b

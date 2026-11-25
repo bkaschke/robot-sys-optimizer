@@ -5,14 +5,14 @@ import pytest
 import viser
 
 from core.path_spin import meet, offsets
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 @pytest.fixture(scope="module")
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8854, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     st["builder_window"].stop()

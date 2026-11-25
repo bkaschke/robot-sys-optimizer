@@ -11,6 +11,7 @@ import viser
 
 from core.carrier import Carrier
 from opt.frame_place import FrameSettings, candidate_frames, lattice_anchor, score_frame, with_frame
+from tests.helpers import free_port
 
 
 @pytest.fixture(scope="module")
@@ -21,7 +22,7 @@ def setup():
     from opt.reachability import map_for_tcps
     from ui.stations import world_targets
 
-    server = viser.ViserServer(host="127.0.0.1", port=8985, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     try:
         assert st["project"].load_example("gantry_overhead")

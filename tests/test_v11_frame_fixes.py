@@ -44,10 +44,10 @@ def test_optimizers_by_axis_type():
 
 def test_use_this_frame_keeps_steps_confirmed_and_moves_the_bridge():
     from app import build_app
-    from tests.helpers import confirm_all
+    from tests.helpers import confirm_all, free_port
     from ui.staleness import step_state
 
-    server = viser.ViserServer(host="127.0.0.1", port=8965, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         s, frame, picker = app["session"], app["frame"], app["picker"]

@@ -8,7 +8,7 @@ import viser
 
 from core.schema import EndEffector, Extension, ExtensionValues
 from core.step_export import snap_values
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 HAS_CQ = importlib.util.find_spec("cadquery") is not None
 
@@ -44,7 +44,7 @@ def test_step_round_trip_keeps_the_tube_length(tmp_path):
 def test_optimizer_uses_only_bend_steps_and_tube(tmp_path):
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8875, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         assert app["project"].load_example("rail_long_part")

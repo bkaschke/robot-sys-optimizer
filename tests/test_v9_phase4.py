@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 import viser
 
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 E = SimpleNamespace(client=None)
 
@@ -16,7 +16,7 @@ E = SimpleNamespace(client=None)
 def compared():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8847, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     assert st["project"].load_example("rail_long_part")
     stations, cmp_ = st["stations"], st["compare"]

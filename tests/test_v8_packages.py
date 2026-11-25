@@ -24,6 +24,7 @@ from core.urdf_package import (
     write_package,
     zip_folder,
 )
+from tests.helpers import free_port
 
 E = SimpleNamespace(client=None)
 
@@ -127,7 +128,7 @@ def test_check_lists_problems():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8826, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

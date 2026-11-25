@@ -9,7 +9,7 @@ from core.configs import config_label
 from core.cycle_time import CycleSettings, path_time
 from core.export import station_pose
 from core.paths import trace
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def _runs(samples):
@@ -30,7 +30,7 @@ def _runs(samples):
 def rail():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8823, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     app = build_app(server)
     s = app["session"]
     assert app["project"].load_example("rail_long_part")

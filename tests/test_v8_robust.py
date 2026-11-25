@@ -5,7 +5,7 @@ import viser
 
 from opt.robust import aggregate
 from opt.tolerance import ToleranceSettings
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def test_aggregate():
@@ -19,7 +19,7 @@ def test_aggregate():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8871, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     assert st["project"].load_example("rail_long_part")
     yield st

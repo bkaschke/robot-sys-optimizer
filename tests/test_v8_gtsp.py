@@ -6,7 +6,7 @@ import viser
 
 from core.cycle_time import CycleSettings
 from core.path_order_gtsp import _cost_matrix, joint_order, path_cost
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def test_joint_order_beats_a_zigzag_and_keeps_the_start():
@@ -37,7 +37,7 @@ def test_examples_order_with_less_joint_motion_and_clean_paths():
     from core.path_order import ordered_sequences
     from core.path_order_gtsp import reorder
 
-    server = viser.ViserServer(host="127.0.0.1", port=8872, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         for ex in ("rail_long_part", "mobile_amr", "floor_xy_rails"):

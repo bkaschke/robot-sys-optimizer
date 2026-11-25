@@ -4,6 +4,7 @@ import pytest
 import viser
 
 from opt.methods import METHODS, by_name, key_of, options
+from tests.helpers import free_port
 
 
 def test_every_slot_keeps_todays_method_first():
@@ -26,7 +27,7 @@ def test_every_slot_keeps_todays_method_first():
 
 @pytest.fixture(scope="module")
 def server():
-    s = viser.ViserServer(host="127.0.0.1", port=8853, verbose=False)
+    s = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     yield s
     s.stop()
 

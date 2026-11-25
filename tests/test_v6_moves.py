@@ -10,7 +10,7 @@ from core.carrier import Carrier
 from core.golden_parts import tall_wall
 from core.joint_plan import densify, plan_joint_path
 from core.schema import Project
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 from ui.project_panel import EXAMPLES
 
 
@@ -58,7 +58,7 @@ def app():
 
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8812, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     yield build_app(server)
     server.stop()
 

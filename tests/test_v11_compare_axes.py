@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 import viser
 
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 from ui.compare import setups
 
 E = SimpleNamespace(client=None)
@@ -41,7 +41,7 @@ def test_axis_choices_and_placement_kinds(tmp_path):
 def test_rail_part_on_five_axis_types(tmp_path):
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8975, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         s, cmp_, view = app["session"], app["compare"], app["compare_view"]

@@ -7,7 +7,7 @@ import viser
 
 from core import targets as tg
 from opt.sampling import farthest_points, repair_cover, sample_size
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def test_sample_size_and_spread():
@@ -35,7 +35,7 @@ def test_repair_adds_a_stop_for_missed_targets():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8807, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.helpers import free_port
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
@@ -64,12 +66,12 @@ def test_panel_link_and_download(tmp_path):
 
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8782, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         state = build_app(server, guide_port=8783)
         assert ":8783/" in state["guide"]["link"].content and 'target="_blank"' in link_html(8783)
         assert "download" in state["guide"]
-        bare = build_app(viser.ViserServer(host="127.0.0.1", port=8784, verbose=False))
+        bare = build_app(viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False))
         assert "link" not in bare["guide"]  # no guide server: download button only
     finally:
         server.stop()

@@ -14,6 +14,7 @@ from core import collision_config as cc
 from core.collision import CollisionScene
 from core.collision_mesh import Geom, collision_mesh
 from core.robot import Robot
+from tests.helpers import free_port
 
 
 @pytest.fixture(autouse=True)
@@ -98,7 +99,7 @@ def test_abb_robots_have_light_collision_meshes():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8831, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     st["builder_window"].stop()

@@ -10,14 +10,14 @@ import viser
 
 from core.feasibility import CancelledError
 from opt.placement import _solve
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 @pytest.fixture(scope="module")
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8789, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     st["project"].load_example("mobile_amr")
     yield st

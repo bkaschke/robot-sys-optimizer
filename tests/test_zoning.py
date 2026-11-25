@@ -20,7 +20,7 @@ from core.transforms import make_T
 from opt.placement import PlannerSettings, Targets, plan_stations
 from opt.reachability import map_for_tool
 from opt.sites import CarrierSites
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 from tests.test_carriers import REPO, TASKS, rail_base
 
 # --- core ---------------------------------------------------------------------------------------
@@ -208,7 +208,7 @@ def test_gui_zoning_option_results_and_save(tmp_path):
     from ui.session import Session, load_project, save_project
     from ui.stations import ZONING
 
-    server = viser.ViserServer(host="127.0.0.1", port=8786, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         st = build_app(server)
         s, t = st["session"], st["targets"]

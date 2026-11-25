@@ -21,10 +21,10 @@ def test_plan_view_svg_and_stops_text():
 @pytest.mark.slow
 def test_report_sections_compare_frames_and_carrier_motion():
     from app import build_app
-    from tests.helpers import confirm_all
+    from tests.helpers import confirm_all, free_port
     from ui.sim_fields import MOTION
 
-    server = viser.ViserServer(host="127.0.0.1", port=8961, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         cmp_, sim, results = app["compare"], app["sim"], app["results"]

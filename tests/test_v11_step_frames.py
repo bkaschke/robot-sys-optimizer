@@ -14,6 +14,7 @@ import viser
 from viser._gui_api import UploadedFile
 
 from core.transforms import pose_to_matrix
+from tests.helpers import free_port
 from ui.package_frames import TARGETS, assign, frames
 
 E = SimpleNamespace(client=None)
@@ -35,7 +36,7 @@ def builder(tmp_path):
         project_dir = tmp_path
         robot_name = "ur20"
 
-    server = viser.ViserServer(host="127.0.0.1", port=8981, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     yield PackageBuilder(server, S())
     server.stop()
 

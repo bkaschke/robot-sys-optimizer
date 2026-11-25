@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import viser
 
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 from ui.part_heatmap import BINS, OFF, bins, colour
 
 
@@ -21,7 +21,7 @@ def test_colours_and_bins_are_monotonic():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8857, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     assert st["project"].load_example("rail_long_part")
     confirm_all(st["stations"])

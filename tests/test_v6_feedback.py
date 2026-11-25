@@ -9,14 +9,14 @@ from core.export import station_pose
 from core.feasibility import PointResult
 from core.paths import PathSample, TraceOptions, _Tracer, trace
 from opt.tool_geometry import top_designs
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 @pytest.fixture(scope="module")
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8846, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

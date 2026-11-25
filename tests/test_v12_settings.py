@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 import viser
 
+from tests.helpers import free_port
 from ui import settings
 
 SRC = Path(settings.__file__)
@@ -38,7 +39,7 @@ def test_no_duplicate_keys_in_the_source():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8984, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     st["builder_window"].stop()

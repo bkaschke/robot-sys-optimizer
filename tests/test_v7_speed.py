@@ -9,7 +9,7 @@ from core.configs import config_label
 from core.feasibility import FeasibilityChecker
 from core.ik import make_ik
 from core.robot import Robot
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 from ui.stations import world_targets
 
 
@@ -17,7 +17,7 @@ from ui.stations import world_targets
 def rail():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8781, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     app = build_app(server)
     assert app["project"].load_example("rail_long_part")
     s = app["session"]
@@ -116,7 +116,7 @@ def _plan(app):
 def test_memo_keeps_plans(monkeypatch):
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8782, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         assert app["project"].load_example("rail_long_part")

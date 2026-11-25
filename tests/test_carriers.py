@@ -34,6 +34,7 @@ from core.transforms import make_T
 from opt.placement import PlannerSettings, Targets, min_stations, plan_stations
 from opt.reachability import coverage_matrix, map_for_tool
 from opt.sites import CarrierSites
+from tests.helpers import free_port
 
 REPO = Path(__file__).resolve().parents[1]
 SO = Standoffs(carrier_part_min=0.3, carrier_part_preferred=0.4)
@@ -263,7 +264,7 @@ def test_gui_base_mode_panel():
     from app import build_app
     from ui.carrier_ui import DEFAULTS
 
-    server = viser.ViserServer(host="127.0.0.1", port=8771, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         state = build_app(server)
         panel, s = state["carrier"], state["session"]

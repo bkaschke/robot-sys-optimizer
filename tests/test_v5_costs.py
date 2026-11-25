@@ -9,7 +9,7 @@ import viser
 from core.schema import Optimizer, Weights
 from opt.cost import cost_breakdown
 from opt.zoning import violations
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def test_legacy_config_weight_becomes_group_and_flip():
@@ -38,7 +38,7 @@ def test_violations():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8806, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

@@ -20,6 +20,7 @@ from core import edge_check as ec
 from core.mesh_units import MM_SURE_UP_TO, guess_units
 from core.robot_program import default_format
 from core.surface_radius import Fit, surface_radii
+from tests.helpers import free_port
 
 E = SimpleNamespace(client=None)
 
@@ -85,7 +86,7 @@ def test_long_mm_parts_are_an_unsure_guess():  # 6
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8983, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     st["builder_window"].stop()

@@ -3,14 +3,14 @@
 import pytest
 import viser
 
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 @pytest.mark.slow
 def test_alternate_is_never_worse_than_fixed_stations():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8870, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         assert app["project"].load_example("rail_long_part")

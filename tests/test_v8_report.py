@@ -7,7 +7,7 @@ import pytest
 import viser
 
 from tests.e2e import cdp
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8877, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     assert st["project"].load_example("rail_long_part")
     confirm_all(st["stations"])

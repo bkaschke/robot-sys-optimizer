@@ -9,7 +9,7 @@ from core import collision_config as cc
 from core.cycle_time import CycleSettings, plan_estimate
 from core.schema import Pose, Primitive
 from core.speed_zones import share_at, speed_zones
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 class _R:
@@ -46,7 +46,7 @@ def test_zone_pickles_without_its_mesh():
 def test_stayout_and_speed_panels_keep_their_own_zones():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8883, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         s, so, sz = app["session"], app["stayouts"], app["slowzones"]
@@ -81,7 +81,7 @@ def test_stayout_and_speed_panels_keep_their_own_zones():
 def test_plan_cycle_estimate_counts_reduced_speed_zones():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8884, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         assert app["project"].load_example("rail_long_part")
@@ -144,7 +144,7 @@ def test_hose_is_a_shape_on_the_arm():
 def test_cable_panel_modes_and_drawing():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8885, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         cable = app["cable"]
@@ -168,7 +168,7 @@ def test_tool_geometry_confirm_and_extension_copy():
     from app import build_app
     from ui.staleness import step_state
 
-    server = viser.ViserServer(host="127.0.0.1", port=8886, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         assert app["project"].load_example("rail_long_part")

@@ -34,7 +34,7 @@ from core.tool import ToolModel, load_tool
 from core.transforms import make_T, rpy_to_matrix
 from opt.placement import PlannerSettings, Targets, plan_stations
 from opt.reachability import map_for_tool
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 REPO = Path(__file__).resolve().parents[1]
 V_OPT = ExtensionValues(L=0.3, theta_deg=20.0)
@@ -199,7 +199,7 @@ def test_gui_exports(tmp_path):
 
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8772, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         state = build_app(server)
         s, cell, tab = state["session"], state["cell"], state["targets"]

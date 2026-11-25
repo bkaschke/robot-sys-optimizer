@@ -6,7 +6,7 @@ import viser
 
 from core.schema import EndEffector, Extension, ExtensionValues
 from core.tool import ToolModel
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def _bent2(**nominal):
@@ -69,7 +69,7 @@ def test_two_tip_tool_plans_with_both_maps_and_part_family(tmp_path):
     from app import build_app
     from ui.session import save_project
 
-    server = viser.ViserServer(host="127.0.0.1", port=8874, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         assert app["project"].load_example("rail_long_part")

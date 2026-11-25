@@ -7,14 +7,14 @@ import viser
 from core.carrier import Carrier, body_list
 from core.carrier_axis import apply_axis_lengths, axis_travel
 from core.schema import Base, CarrierJoints, Pose, Primitive
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 @pytest.fixture(scope="module")
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8785, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     app = build_app(server)
     app["server"] = server
     yield app

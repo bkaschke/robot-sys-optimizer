@@ -10,7 +10,7 @@ from scipy.spatial.transform import Rotation
 
 from core.transforms import make_T, rpy_to_matrix
 from core.userframe import MATRIX_COLUMNS, base_to_part, orientation, userframe_csv
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def test_conventions_rebuild_the_rotation():
@@ -38,7 +38,7 @@ def test_base_to_part():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8802, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

@@ -7,6 +7,7 @@ import viser
 
 from core.step_datums import length_unit, read_datums
 from core.tool_import import ToolImportError, import_mesh_tool, load_datums
+from tests.helpers import free_port
 from tests.step_fixture import probe_step
 
 
@@ -46,7 +47,7 @@ def test_gui_mesh_tool_with_datums(tmp_path):
     from app import build_app
     from core.transforms import pose_to_matrix
 
-    server = viser.ViserServer(host="127.0.0.1", port=8890, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         s, tool = app["session"], app["tool"]

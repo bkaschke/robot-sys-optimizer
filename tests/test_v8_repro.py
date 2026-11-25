@@ -4,7 +4,7 @@ import pytest
 import viser
 
 from core.provenance import git_version, settings_hash, stamp
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def test_settings_hash_is_stable_and_sensitive():
@@ -23,7 +23,7 @@ def test_settings_hash_is_stable_and_sensitive():
 def test_same_settings_same_plan_with_provenance():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8878, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         assert app["project"].load_example("rail_long_part")

@@ -7,7 +7,7 @@ import viser
 from core import golden_parts as gp
 from core import targets as tg
 from core.facing import facing_sides
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 
 
 def _box():
@@ -51,7 +51,7 @@ def test_curved_panel_stays_one_side_and_cylinder_wraps_into_quarters():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8851, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)  # flat plate 1.0 x 0.6 x 0.02
     yield st
     server.stop()

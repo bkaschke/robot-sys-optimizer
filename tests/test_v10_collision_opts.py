@@ -9,6 +9,7 @@ from core.collision import CollisionScene, link_joints
 from core.robot import Robot
 from core.schema import Pose, Primitive
 from core.stayout import obstacles, scene_entries
+from tests.helpers import free_port
 
 
 @pytest.fixture
@@ -91,7 +92,7 @@ def test_simplify_can_be_cancelled(monkeypatch):
     from core.urdf_package import Frame, Package, Part
     from ui import package_collision as pc
 
-    server = viser.ViserServer(host="127.0.0.1", port=8955, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         from app import build_app
 

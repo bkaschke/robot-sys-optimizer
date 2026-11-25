@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 import viser
 
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 from ui.compare import setups
 
 E = SimpleNamespace(client=None)
@@ -28,7 +28,7 @@ def test_setups_are_robot_tool_combinations_with_the_project_first():
 def test_compare_a_tool_view_it_and_save(tmp_path):
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8951, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         s, cmp_, view = app["session"], app["compare"], app["compare_view"]

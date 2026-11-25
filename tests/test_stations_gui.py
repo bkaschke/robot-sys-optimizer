@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import viser
 
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 from ui.session import Session, load_project, save_project
 
 
@@ -14,7 +14,7 @@ from ui.session import Session, load_project, save_project
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8769, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     state = build_app(server)
     cell, tab = state["cell"], state["targets"]
     cell.part_choice.value = "long_rail"

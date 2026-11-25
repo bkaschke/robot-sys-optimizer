@@ -144,9 +144,9 @@ def test_tool_tab_fields_rows_and_paths_in_the_app():
     import viser
 
     from app import build_app
-    from tests.helpers import confirm_all
+    from tests.helpers import confirm_all, free_port
 
-    server = viser.ViserServer(host="127.0.0.1", port=8973, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         app = build_app(server)
         s, tool, sim, targets = app["session"], app["tool"], app["sim"], app["targets"]

@@ -10,6 +10,7 @@ import viser
 from viser._gui_api import UploadedFile
 
 from core.mesh_units import ImportCancelledError, guess_units, step_in_process
+from tests.helpers import free_port
 
 E = SimpleNamespace(client=None)
 
@@ -53,7 +54,7 @@ def test_builder_guesses_units_and_asks_when_unsure(tmp_path):
         project_dir = tmp_path
         robot_name = "ur20"
 
-    server = viser.ViserServer(host="127.0.0.1", port=8957, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         b = PackageBuilder(server, S())
         assert b.units.value == AUTO

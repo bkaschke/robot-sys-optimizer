@@ -15,6 +15,7 @@ from shapely.geometry import Point
 from viser._gui_handles import UploadedFile
 
 from core.standoff import footprint
+from tests.helpers import free_port
 
 E = SimpleNamespace(client=None)
 REPO = Path(__file__).resolve().parents[1]
@@ -24,7 +25,7 @@ REPO = Path(__file__).resolve().parents[1]
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8835, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     st["builder_window"].stop()
@@ -103,7 +104,7 @@ def test_step_import_runs_in_the_background_and_reports(tmp_path):  # #2
         project_dir = tmp_path
         robot_name = "ur20"
 
-    server = viser.ViserServer(host="127.0.0.1", port=8837, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     try:
         b = PackageBuilder(server, S())
 

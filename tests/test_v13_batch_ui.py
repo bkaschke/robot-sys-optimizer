@@ -3,6 +3,7 @@
 import pytest
 import viser
 
+from tests.helpers import free_port
 from tests.test_v13_batch import make_parts
 
 
@@ -10,7 +11,7 @@ from tests.test_v13_batch import make_parts
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8987, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     a = build_app(server)
     assert a["project"].load_example("rail_long_part")
     yield a

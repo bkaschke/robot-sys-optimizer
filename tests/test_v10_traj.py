@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from core import traj_opt as to
+from tests.helpers import free_port
 
 C, RAD = np.array([0.0, 0.0]), 0.5  # a round obstacle in a 2-joint space
 
@@ -59,7 +60,7 @@ def app():
 
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8937, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     yield st
     server.stop()

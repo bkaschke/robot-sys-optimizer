@@ -5,7 +5,7 @@ import pytest
 import viser
 
 from opt.tolerance import ToleranceSettings, samples
-from tests.helpers import confirm_all
+from tests.helpers import confirm_all, free_port
 from ui import jobs
 
 
@@ -29,7 +29,7 @@ def test_samples_are_seeded_and_bounded():
 def app():
     from app import build_app
 
-    server = viser.ViserServer(host="127.0.0.1", port=8854, verbose=False)
+    server = viser.ViserServer(host="127.0.0.1", port=free_port(), verbose=False)
     st = build_app(server)
     assert st["project"].load_example("rail_long_part")
     confirm_all(st["stations"])
