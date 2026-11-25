@@ -370,13 +370,32 @@ class CollisionScene:
             groups.setdefault(frozenset(s), set()).add(f)
         return list(groups.items())
 
-    def _drop_always_colliding(self) -> None:
-        """Disable robot self pairs that touch at the neutral pose (adjacent links)."""
-        q0 = pin.neutral(self.robot.model)
-        pin.computeCollisions(self.robot.model, self.robot.data, self.gm, self.gd, q0, False)
-        for k in self.pairs.robot_self:
-            if self.gd.collisionResults[k].isCollision():
+    def _drop_always_colliding(self, samples: int = 64, share: float = 0.9) -> None:
+        """Disable robot self pairs (links two or more joints apart) whose meshes overlap by
+        construction: they touch at the neutral pose AND in at least ``share`` of ``samples``
+        seeded random poses. v14 #4: a pair touching at the neutral pose only (a robot whose zero
+        pose is folded) used to be disabled everywhere; it now stays checked. None of the library
+        robots has such a pair (checked 2026-11-24), so their plans are unchanged."""
+        model, data = self.robot.model, self.robot.data
+        pin.computeCollisions(model, data, self.gm, self.gd, pin.neutral(model), False)
+        touching = [k for k in self.pairs.robot_self if self.gd.collisionResults[k].isCollision()]
+        if touching:
+            others = [k for k in range(len(self.gm.collisionPairs)) if k not in set(touching)]
+            was = [bool(self.gd.activeCollisionPairs[k]) for k in others]
+            for k in others:  # only the candidates are computed while sampling
                 self.gd.deactivateCollisionPair(k)
+            hits = dict.fromkeys(touching, 0)
+            rng = np.random.default_rng(0)
+            for _ in range(samples):
+                pin.computeCollisions(model, data, self.gm, self.gd, self.robot.random_q(rng), False)
+                for k in touching:
+                    hits[k] += self.gd.collisionResults[k].isCollision()
+            for k, on in zip(others, was, strict=True):
+                if on:
+                    self.gd.activateCollisionPair(k)
+            for k in touching:
+                if hits[k] >= share * samples:
+                    self.gd.deactivateCollisionPair(k)
         self.pairs.robot_self = [k for k in self.pairs.robot_self if self.gd.activeCollisionPairs[k]]
 
     def _set_tcp(self, tcp: str | None) -> None:
