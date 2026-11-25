@@ -92,9 +92,15 @@ def set_cover(
         m.Add(sum(y.values()) == cov)
         terms_cov.append(cov)
         terms_q += [int(round(1000 * mu[b, t])) * v for b, v in y.items()]
-    # coverage dominates (weight > any possible quality sum), then quality, then fewer bases
+    # coverage dominates (weight > any possible quality sum), then quality, then fewer bases,
+    # then (v14 #9) the lowest candidate indices: equally good covers used to be chosen by
+    # whichever CP-SAT worker finished first, so plans differed run to run (mobile_amr 1 run in
+    # 3 with every cover proven optimal). The tie-break weighs less than one unit of the rest.
     big = 1000 * T + 1
-    m.Maximize(big * 1000 * sum(terms_cov) + 1000 * sum(terms_q) - sum(x))
+    tie = k * B + 1
+    m.Maximize(
+        tie * (big * 1000 * sum(terms_cov) + 1000 * sum(terms_q) - sum(x)) - sum(b * x[b] for b in range(B))
+    )
     solver, status = _solve(m, time_limit, cancelled)
     if info is not None:
         info["status"] = status_name(status)
