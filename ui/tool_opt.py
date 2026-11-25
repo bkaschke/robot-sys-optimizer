@@ -13,6 +13,7 @@ from core.feasibility import CancelledError
 from core.ik import make_ik
 from core.schema import ExtensionValues, Optimizer
 from opt.tool_geometry import GeometryResult, GeometrySettings
+from ui import job_guard
 from ui.log_panel import log
 from ui.session import Session
 from ui.session_lock import locked
@@ -211,6 +212,7 @@ class ToolOptPanel:
         tool = self.s.tool
         self.legacy_hint.visible = tool is not None and tool.extension.type != "pose"
 
+    @job_guard.exclusive  # v14 #2: one start at a time
     def start(self, event=None, block: bool = False) -> None:
         s = self.s
         if self._thread is not None and self._thread.is_alive():
@@ -272,6 +274,7 @@ class ToolOptPanel:
         self.apply.disabled = True
         self.save_lib.disabled = True
         self._stamp = stamp_for(s, "tool")  # the setup this search ran on
+        gen = s.generation  # v14 #1
         self._pose = s.tool.extension.type == "pose"
 
         def say(msg: str, f: float) -> None:
@@ -291,9 +294,10 @@ class ToolOptPanel:
 
         def work() -> None:
             try:
-                self.result = jobs.call(
-                    "ui.plan_job:tool_job", payload, on_msg, self._cancel.is_set, in_process
-                )
+                result = jobs.call("ui.plan_job:tool_job", payload, on_msg, self._cancel.is_set, in_process)
+                if not job_guard.current(s, gen):
+                    return  # another project was opened meanwhile
+                self.result = result
                 self._show()
             except jobs.JobCancelledError as err:  # the worker was ended after Cancel
                 self.info.content = f"**Cancelled** ({err})."

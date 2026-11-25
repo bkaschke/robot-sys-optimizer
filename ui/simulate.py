@@ -17,7 +17,7 @@ import viser
 
 from core.feasibility import CancelledError
 from core.path_spin import plan_needs_spin
-from ui import sim_build, sim_fields
+from ui import job_guard, sim_build, sim_fields
 from ui.log_panel import log, took
 from ui.plan_ids import key as plan_key
 from ui.robot_view import quiet_remove
@@ -120,6 +120,7 @@ class SimPanel:
     def _checker(self):
         return path_checker(self.s)  # private Robot / Pinocchio data for the thread
 
+    @job_guard.exclusive  # v14 #2: one start at a time
     def build(self, event=None, block: bool = False) -> None:
         from core.export import station_pose
         from core.home_search import blocked_stops, pick_home
@@ -152,6 +153,7 @@ class SimPanel:
         self.build_btn.visible, self.stop.visible, self.progress.visible = False, True, True
         self.progress.value = 0.0
         self._t0 = time.monotonic()
+        gen = s.generation  # v14 #1
 
         def work() -> None:
             try:  # the project's home (Robot & cell), or a clear folded pose when it collides
@@ -203,6 +205,8 @@ class SimPanel:
                     )
                     plan, self.spin_used = (alt, True) if better else (plan, False)
                 blocked = blocked_stops(checker, home, plan.stations)  # the home pose itself collides
+                if not job_guard.current(s, gen):
+                    return  # another project was opened meanwhile
                 with LOCK:  # v12 #9: the paths and the plan they belong to change together
                     self.label, self._targets_key, self.home_blocked = sol.label, targets_key, blocked
                     self.key = plan_key(sol)

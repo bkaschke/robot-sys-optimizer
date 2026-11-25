@@ -15,6 +15,7 @@ import viser
 
 from core import targets as tg
 from core.feasibility import CancelledError
+from ui import job_guard
 from ui.log_panel import log
 from ui.plan_ids import key as plan_key
 from ui.session_lock import LOCK
@@ -61,6 +62,7 @@ class EdgePanel:
         if self.auto.value and best is not None and self.s.result_points.get(plan_key(best)):
             self.start(sol=best, block=True)
 
+    @job_guard.exclusive  # v14 #2: one start at a time
     def start(self, event=None, block: bool = False, sol=None) -> None:
         s = self.s
         if self._thread is not None and self._thread.is_alive():

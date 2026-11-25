@@ -15,6 +15,7 @@ from core.feasibility import CancelledError
 from core.ik import make_ik
 from core.schema import Optimizer, TargetGroup
 from opt.placement import PlannerSettings, Targets
+from ui import job_guard
 from ui.log_panel import log, plan_log
 from ui.plan_ids import give_id, key
 from ui.session import Session
@@ -183,6 +184,7 @@ class StationsPanel:
     def _optimizer(self) -> Optimizer:
         return self.s.extra.get("optimizer") or Optimizer()
 
+    @job_guard.exclusive  # v14 #2: one start at a time
     def start(self, event=None, block: bool = False, quick: bool = False) -> None:
         """Plan stations in a thread. ``quick`` (T14): the quick plan (no refinement, zones or
         station areas; results labelled "Quick: ...")."""
@@ -264,9 +266,13 @@ class StationsPanel:
         run.visible, stop.visible, progress.visible = False, True, True
         if self.on_start is not None:
             self.on_start()
-        s.results, s.result_points = [], {}
+        from ui.session_lock import LOCK
+
+        with LOCK:  # v14 #1 (review): not half-cleared for the watcher
+            s.results, s.result_points = [], {}
         self.on_solution()
         stamp = stamp_for(s, "plan")  # the setup this run plans for (out-of-date tracking)
+        gen = s.generation  # v14 #1: messages after another project was opened are dropped
 
         def streamed(sol, res) -> None:
             if quick and not sol.label.startswith("Quick: "):
@@ -294,6 +300,8 @@ class StationsPanel:
 
         @locked  # v12 #9: results go into the session one message at a time
         def on_msg(kind: str, data) -> None:  # messages from the job (thread or worker)
+            if not job_guard.current(s, gen):
+                return
             if kind == "progress":
                 say(*data)
             elif kind == "solution":
@@ -320,6 +328,8 @@ class StationsPanel:
         def work() -> None:
             try:
                 out = jobs.call("ui.plan_job:station_job", payload, on_msg, self._cancel.is_set, in_process)
+                if not job_guard.current(s, gen):
+                    return
                 rules_status = out["rules_status"]
                 best = out["best"]
                 if best is not None:  # the worker's copy: use the streamed object of that label

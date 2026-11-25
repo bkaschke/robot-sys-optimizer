@@ -77,6 +77,10 @@ class Session:
     skip_unfit: bool = False  # v10 T12: planners leave out points below the tool's minimum radius
     cycle: object = None  # v8 T6: core.cycle_time.CycleSettings (Optimize -> Cycle time)
     before_save: list = field(default_factory=list)  # GUI hooks that copy their state in here
+    # v14 #1: panels with background jobs (ui.job_guard) and the number of the session's
+    # contents, bumped whenever another project replaces them (late job results are dropped)
+    job_panels: list = field(default_factory=list)
+    generation: int = 0
 
     # --- assets ---------------------------------------------------------------
 
@@ -415,9 +419,16 @@ def load_project(session: Session, project_dir: Path) -> None:
     from ui.session_lock import LOCK
 
     with LOCK:  # v12 #9: the watcher / autosave never see a half-swapped session
-        hooks = session.before_save
-        session.__dict__.update(fresh.__dict__)
-        session.before_save = hooks  # GUI hooks belong to the app, not to the loaded project
+        swap(session, fresh)
+
+
+def swap(session: Session, fresh: Session) -> None:
+    """Replace ``session``'s contents with ``fresh``'s in place (the panels hold ``session``).
+    The app's hooks and job panels stay; the generation goes up so jobs started on the old
+    contents drop their results (v14 #1). Stop the jobs first (``ui.job_guard.stop_all``)."""
+    keep = session.before_save, session.job_panels, session.generation + 1
+    session.__dict__.update(fresh.__dict__)
+    session.before_save, session.job_panels, session.generation = keep
 
 
 LAST_PROJECT = WORKSPACE / "last_project.txt"

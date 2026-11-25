@@ -19,7 +19,7 @@ import viser
 
 from core import part_package as pp
 from core import schema
-from ui import batch_prefs
+from ui import batch_prefs, job_guard
 from ui.log_panel import log
 from ui.widgets import notify
 
@@ -168,6 +168,7 @@ class BatchPanel:
             for st, _ in [self.lines.get(n, ("queued", 0))]
         )
 
+    @job_guard.exclusive  # v14 #2: one start at a time
     def start(self, e=None, block: bool = False) -> None:
         if self._thread is not None and self._thread.is_alive():
             return notify(e, "Busy", "A batch is already running")

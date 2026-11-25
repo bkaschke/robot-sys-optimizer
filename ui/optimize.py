@@ -17,6 +17,7 @@ from core.collision import CollisionScene, Margins
 from core.feasibility import CheckSettings, FeasibilityChecker
 from core.ik import make_ik
 from core.robot import Robot
+from ui import job_guard
 from ui.log_panel import log, unreached_report
 from ui.session import Session
 from ui.session_lock import LOCK
@@ -135,6 +136,7 @@ class OptimizeTab:
             robot, make_ik(robot), s.tool_model, scene, s.T_world_base, s.part.T_world_part, settings
         )
 
+    @job_guard.exclusive  # v14 #2: one start at a time
     def start(self, event=None, block: bool = False) -> None:
         if self._thread is not None and self._thread.is_alive():
             return notify(event, "Busy", "A check is already running")

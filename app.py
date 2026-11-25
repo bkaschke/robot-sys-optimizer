@@ -446,13 +446,16 @@ def build_app(
     slowzones.on_alt_click = lambda name, e: objects.start_move(f"Reduced-speed zone/{name}", e)
     objects.rebuild_tree()
 
+    from ui import job_guard
+
+    # v14 #1: stopped before another project replaces this one; busy for clear_stale
+    job_guard.register(session, stations, tool_opt, sim, compare, frame, batch, tolerance, edge, optimize)
     fresh: set[str] = set()  # plan keys seen up to date (ui.staleness)
 
     def clear_stale() -> None:
         """v6 feedback: plans and their paths go when the part moves, the tool or the targets
         change (they no longer apply); a run in progress is left alone."""
-        busy = any(p._thread is not None and p._thread.is_alive() for p in (stations, tool_opt, sim))
-        if busy:
+        if job_guard.running(session):
             return
         gone = drop_stale_results(session, fresh)
         if gone:

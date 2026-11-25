@@ -209,26 +209,24 @@ class ProjectPanel:
         saved first and stays as it is. ``keep_cell``: keep robot, tool, carrier and stay-out
         zones and clear the part, its targets, plans, checks and paths (a new part in the same
         cell). Otherwise everything starts empty, without even a robot."""
-        try:
-            self.save_now()  # keep the current work (not possible inside examples/: a template)
-        except (OSError, ValidationError, ValueError):
-            pass
+        if not self._save_first(e, "New study"):
+            return None
+        self._stop_jobs(e)
         dest = WORKSPACE / f"study_{datetime.now():%Y%m%d_%H%M%S}"
         s = self.s
         if keep_cell:
+            s.generation += 1  # v14 #1: plans of the old part are not this study's
             s.part, s.selection = None, None
             s.targets = s.targets.model_copy(update={"points": []})  # keep the tolerance groups
             s.results, s.result_points, s.feasibility, s.stamps = [], {}, {}, {}
             s.steps.pop("Targets", None)
         else:
-            from ui.session import Session
+            from ui.session import Session, swap
 
-            hooks = s.before_save
             fresh = Session()  # no robot, tool, part, carrier, targets or results
             fresh.robot_name = None  # (the dataclass default names the UR20 without loading it)
             fresh.project_dir = s.project_dir
-            s.__dict__.update(fresh.__dict__)
-            s.before_save = hooks
+            swap(s, fresh)
         self.on_loaded()
         path = self.save_now(dest)  # save_project carries project-local assets along
         what = "new part in the same cell" if keep_cell else "new empty study"
@@ -240,23 +238,45 @@ class ProjectPanel:
         """A new empty cell in a new folder workspace/study_<date-time>: the default robot on a
         static base, no part, tool, targets or plans (the start-up popup's *New empty cell*).
         The current project, if it has a folder, is saved first."""
-        from ui.session import empty_cell
+        from ui.session import empty_cell, swap
 
-        if not self.untitled:
-            try:
-                self.save_now()
-            except (OSError, ValidationError, ValueError):
-                pass
+        if not self._save_first(e, "New cell"):
+            return None
+        self._stop_jobs(e)
         dest = WORKSPACE / f"study_{datetime.now():%Y%m%d_%H%M%S}"
-        hooks = self.s.before_save
-        self.s.__dict__.update(empty_cell().__dict__)
-        self.s.before_save = hooks
+        swap(self.s, empty_cell())
         self.s.project_dir = dest
         self.on_loaded()
         path = self.save_now(dest)
         self.status.content = f"_Started a new empty cell in `{self.folder.value}`._"
         _notify(e, "New cell", str(path.parent), ok=True)
         return dest
+
+    def _save_first(self, e, what: str) -> bool:
+        """Save the current project before replacing it (v14 #1). An untitled start-up cell and
+        an opened template (examples/) have nothing to keep; any other failure stops ``what``
+        so no work is lost silently."""
+        if self.untitled:
+            return True
+        target = Path(self.s.project_dir).resolve()
+        if target.is_relative_to(EXAMPLES.resolve()):
+            return True
+        try:
+            self.save_now()
+        except (OSError, ValidationError, ValueError) as err:
+            _notify(e, f"{what} stopped", f"the current project could not be saved first: {err}")
+            return False
+        return True
+
+    def _stop_jobs(self, e) -> None:
+        """Cancel the running planners before another project replaces this one (v14 #1)."""
+        from ui import job_guard
+
+        stopped = job_guard.stop_all(self.s)
+        if stopped:
+            from ui.log_panel import log
+
+            log(f"Cancelled before opening another project: {', '.join(stopped)}.", "warn")
 
     # --- saving -------------------------------------------------------------------------------
 
@@ -320,6 +340,8 @@ class ProjectPanel:
         if d.is_relative_to(EXAMPLES.resolve()) and d.parent == EXAMPLES.resolve():
             return self.load_example(d.name, e)  # never work inside the shipped templates
         try:
+            schema.load_project(Path(project_dir) / "project.json")  # validate before stopping jobs
+            self._stop_jobs(e)
             load_project(self.s, project_dir)
         except (OSError, ValueError, ValidationError) as err:  # session untouched on failure
             _notify(e, "Load failed", str(err)[:500])
