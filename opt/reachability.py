@@ -29,6 +29,7 @@ from core.ik import make_ik
 from core.robot import Robot
 
 MAP_VERSION = 1
+LOOKUP_ROWS = 16384  # v14 #21: points per lookup chunk (peak memory ~ rows x directions)
 
 _CODE_FILES = {  # spec.ik -> its solver module (core/ik/...)
     "ur_analytic": "ur.py",
@@ -244,9 +245,21 @@ class ReachMap:
         The cone is applied around the *actual* axis (map directions inside it, or the
         nearest direction if none is), so the answer is not biased by direction binning.
         Bilinear in (r, z); points off the grid score 0.
+
+        v14 #21: in chunks of ``LOOKUP_ROWS`` points (the arrays are points x directions: base
+        voting asked for 1024 bases x all targets at once, ~2.5 GB at 500 targets).
         """
         p = np.asarray(p_base, float)
         a = np.asarray(axis_base, float)
+        if len(p) <= LOOKUP_ROWS:
+            return self._lookup_rows(p, a, cone_deg)
+        parts = [
+            self._lookup_rows(p[i : i + LOOKUP_ROWS], a[i : i + LOOKUP_ROWS], cone_deg)
+            for i in range(0, len(p), LOOKUP_ROWS)
+        ]
+        return np.concatenate([s for s, _ in parts]), np.concatenate([m for _, m in parts])
+
+    def _lookup_rows(self, p: np.ndarray, a: np.ndarray, cone_deg: float):
         a = a / np.linalg.norm(a, axis=1, keepdims=True)
         r = np.hypot(p[:, 0], p[:, 1])
         phi = np.arctan2(p[:, 1], p[:, 0])
