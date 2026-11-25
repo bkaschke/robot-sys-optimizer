@@ -7,16 +7,43 @@ from collections.abc import Callable
 
 import numpy as np
 
+STATUS = {}  # CP-SAT status code -> "optimal" / "feasible" / ... (filled on first use)
+
+
+def status_name(status) -> str:
+    from ortools.sat.python import cp_model
+
+    if not STATUS:
+        STATUS.update(
+            {
+                cp_model.OPTIMAL: "optimal",
+                cp_model.FEASIBLE: "feasible (time limit)",
+                cp_model.INFEASIBLE: "infeasible",
+                cp_model.UNKNOWN: "none found",
+                cp_model.MODEL_INVALID: "invalid model",
+            }
+        )
+    return STATUS.get(status, str(status))
+
 
 def _solve(m, time_limit: float, cancelled: Callable[[], bool] | None):
-    """CP-SAT solve that a watcher thread stops (within 0.1 s) when ``cancelled()`` turns true."""
+    """CP-SAT solve that a watcher thread stops (within 0.1 s) when ``cancelled()`` turns true.
+
+    v14 #9: 8 workers with a fixed seed. Measured 2026-11-24 (plan of rail_long_part / mobile_amr,
+    twice each in fresh processes): identical plans; 1 worker gave the same best cost 3.5x
+    slower (29 s vs 8 s), deterministic interleaved search 2.5x slower (20 s). A solve that stops
+    at the time limit with a feasible (not proven optimal) cover is reported in the plan's
+    provenance ("cover"), since only then can the plan depend on the machine's speed."""
     import threading
 
     from ortools.sat.python import cp_model
 
+    from core.provenance import SEED
+
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = time_limit
     solver.parameters.num_workers = 8
+    solver.parameters.random_seed = SEED
     done = threading.Event()
 
     def watch() -> None:
@@ -39,10 +66,12 @@ def set_cover(
     k: int,
     time_limit: float = 10.0,
     cancelled: Callable[[], bool] | None = None,
+    info: dict | None = None,
 ) -> list[int] | None:
     """Exactly ``k`` (or fewer) bases maximizing coverage, then total best manipulability.
 
-    Returns base indices, or None if CP-SAT finds nothing in the time limit.
+    Returns base indices, or None if CP-SAT finds nothing in the time limit. ``info["status"]``
+    (v14 #9): how the solve ended (``status_name``).
     """
     from ortools.sat.python import cp_model
 
@@ -67,6 +96,8 @@ def set_cover(
     big = 1000 * T + 1
     m.Maximize(big * 1000 * sum(terms_cov) + 1000 * sum(terms_q) - sum(x))
     solver, status = _solve(m, time_limit, cancelled)
+    if info is not None:
+        info["status"] = status_name(status)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         return None
     return [b for b in range(B) if solver.Value(x[b])]

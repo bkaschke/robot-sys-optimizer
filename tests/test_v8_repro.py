@@ -39,7 +39,9 @@ def test_same_settings_same_plan_with_provenance():
 
         a = plan()
         prov = dict(s.results[0].provenance)
-        assert set(prov) == {"code", "methods", "settings", "seed"}
+        # v14 #9: + how the set cover ended and a hash of the inputs
+        assert set(prov) == {"code", "methods", "settings", "seed", "cover", "setup"}
+        assert prov["cover"] == "optimal" and len(prov["setup"]) == 8
         assert plan() == a  # seeded: the same plan again
         assert s.results[0].provenance == prov
         assert f"settings {prov['settings']}" in app["results"].card.content

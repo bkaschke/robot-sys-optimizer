@@ -76,7 +76,14 @@ def prov_line(sol) -> str:
     p = sol.provenance
     if not p:
         return ""
-    return (
+    extra = f" · inputs {p['setup']}" if p.get("setup") else ""  # v14 #9
+    line = (
         f"\n_Code {p.get('code', '?')} · {p.get('methods', '')} · settings {p.get('settings', '?')}"
-        f" · seed {p.get('seed', '?')}_\n"
+        f" · seed {p.get('seed', '?')}{extra}_\n"
     )
+    cover = p.get("cover")
+    if cover and cover not in ("optimal", "given stops"):  # the plan may depend on machine speed
+        line += f"\n⚠ _Station set cover: {cover}._\n"
+    if p.get("geometry warnings"):  # v14 #8
+        line += f"\n⚠ _{p['geometry warnings']}_\n"
+    return line

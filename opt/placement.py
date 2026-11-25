@@ -219,9 +219,15 @@ def plan_stations(
         ks = list(range(max(k_min, st.first_k), st.max_stations + 1))
         zoning = st.zoning or st.require_one_config
 
+        cover_status: dict[int, str] = {}  # v14 #9: how each station count's set cover ended
+
         def make_job(k: int):
             """(k, stations, preferred station per target, coverage) of one station count."""
-            chosen = set_cover(cov_s, mu_s, k, st.time_limit_s, cancelled) or greedy_cover(cov_s, mu_s, k)
+            info: dict = {}
+            chosen = set_cover(cov_s, mu_s, k, st.time_limit_s, cancelled, info)
+            cover_status[k] = info.get("status", "none found")
+            if not chosen:
+                chosen, cover_status[k] = greedy_cover(cov_s, mu_s, k), "greedy (no CP-SAT cover)"
             if not chosen:
                 return None
             if m < n_t:  # a target the sample missed may need one more stop (map-level repair)
@@ -302,6 +308,7 @@ def plan_stations(
                 split_stops=split,
                 cycle_s=round(cyc, 1),
                 violations=violations(len(unreached), zones, zoning, st.require_all, st.require_one_config),
+                provenance={"cover": cover_status.get(k, "given stops")},
             )
             return sol, results
 

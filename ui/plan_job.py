@@ -56,6 +56,16 @@ def session_from(payload: dict):
     return s
 
 
+def setup_hash(payload: dict, s) -> str:
+    """Short hash of the plan's inputs (the project without results and work state), the same
+    for a worker's snapshot and the live session (v14 #9)."""
+    text = (
+        payload.get("project")
+        or s.to_project().model_copy(update={"results": [], "work": schema.WorkState()}).model_dump_json()
+    )
+    return hashlib.sha1(text.encode()).hexdigest()[:8]
+
+
 def build_checker(s, robot, sites, workers: int, say, emit, check=None):
     """The exact checker of the planners (part, carrier bodies, stay-out zones), with a check
     pool (v8 T2) when ``workers`` > 1 (kept for the next job with the same setup). ``check``
@@ -147,8 +157,10 @@ def station_job(payload: dict, emit, cancelled) -> dict:
         spec.get("pareto_keys"),
     )
 
+    prov["setup"] = setup_hash(payload, s)  # v14 #9: the inputs this plan was made from
+
     def streamed(sol, res) -> None:
-        sol.provenance = dict(prov)  # v8 T21
+        sol.provenance = {**prov, **(sol.provenance or {})}  # v8 T21 (+ the planner's own, v14 #9)
         emit("solution", (sol, res))
 
     say("loading reachability map (first time per tool length: ~1 min)", 0.0)
@@ -222,7 +234,7 @@ def station_job(payload: dict, emit, cancelled) -> dict:
             sol.label = f"Pareto {i + 1}/{n}: {sol.label}"
             sol.planner = "pareto"
         for sol, _res in plans:
-            sol.provenance = dict(prov)
+            sol.provenance = {**prov, **(sol.provenance or {})}
         emit("replace", plans)
         return {"best": plans[0][0] if plans else None, "rules_status": None}
     if spec.get("objective") == "robust" and out and fin:  # v8 T12: worst case under tolerance
@@ -250,7 +262,7 @@ def station_job(payload: dict, emit, cancelled) -> dict:
         for sol, _res in plans:
             sol.label = f"Robust: {sol.label}"
             sol.planner = "robust"
-            sol.provenance = dict(prov)
+            sol.provenance = {**prov, **(sol.provenance or {})}
         emit("replace", plans)
         return {"best": plans[0][0] if plans else None, "rules_status": None}
     return {"best": out[0][0] if out else None, "rules_status": None}
@@ -300,10 +312,11 @@ def tool_job(payload: dict, emit, cancelled):
         spec["weights"],
     )
     _geometry_warnings(emit, prov)  # v14 #8
+    prov["setup"] = setup_hash(payload, s)  # v14 #9
     for d in r.designs:  # v8 T21
-        d.solution.provenance = dict(prov)
+        d.solution.provenance = {**prov, **(d.solution.provenance or {})}
     if r.solution is not None:
-        r.solution.provenance = dict(prov)
+        r.solution.provenance = {**prov, **(r.solution.provenance or {})}
     return r
 
 
