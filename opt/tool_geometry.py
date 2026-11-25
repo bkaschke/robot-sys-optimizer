@@ -47,6 +47,7 @@ class GeometrySettings:
     planner: PlannerSettings = field(default_factory=lambda: PlannerSettings(refine_evals=12))
     # v14 #5: the exact check's joint margin / clearance (Optimize -> Check); None = the defaults
     check: object = None  # core.feasibility.CheckSettings
+    workers: int = 1  # v14 #22: check processes for the exact checks of each evaluation (1 = serial)
 
 
 @dataclass

@@ -81,6 +81,24 @@ class _Evaluator:
         )
         checker = FeasibilityChecker(self.robot, self.ik, tm, scene, self.T_base0, self.T_part, check)
         checker.cancelled = self.cancelled
+        workers = int(getattr(self.st, "workers", 1) or 1)
+        if workers > 1:  # v14 #22: this geometry's checks in the shared check processes
+            from core.collision_config import current
+            from opt.parallel import CheckerSpec, pool_for
+
+            spec = CheckerSpec(
+                self.robot.spec,
+                tm,
+                self.part,
+                self.T_base0,
+                self.T_part,
+                bb,
+                wb,
+                list(self.obstacles),
+                collision=current(),
+                check=check,
+            )
+            checker.pool = pool_for(spec, workers)  # the spec file is written now (tm changes later)
         return checker
 
     def plan(self, v: ExtensionValues, cancelled=None, refine: bool | None = None):
@@ -135,6 +153,10 @@ class _Evaluator:
         else:
             stations = [{d: s.carrier[d] for d in sites.dofs if d in s.carrier} for s in sol.stations]
         pref = np.array([sol.assignment.get(int(i), 0) for i in self.t.ids])
+        if getattr(checker, "pool", None) is not None:  # the pool fills a memo the checks read
+            from opt.station_checks import CheckMemo
+
+            checker.memo = CheckMemo()
         assignment, res = verify(checker, self.t, stations, sites, pref)
         from opt.evaluate import areas_for, plan_cost
 
