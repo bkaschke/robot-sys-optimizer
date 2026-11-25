@@ -52,7 +52,6 @@ def refine_station(
     Positions move within ``refine_radius`` of the start (sigma ``refine_sigma``); a yaw DOF
     (mobile) moves with sigma ~0.3 rad. Stations rejected by the zones score 1e3.
     """
-    import cma
 
     names = list(v0)
     scale = np.array([0.3 / st.refine_sigma if n == "yaw" else 1.0 for n in names])
@@ -90,24 +89,15 @@ def refine_station(
             ]
         prefetch(checker, calls)
 
-    if st.refine_method in ("tpe", "gp"):  # v8 T10: Bayesian search over the same box
-        from opt.refine_bayes import make_search
+    from opt.refine_bayes import make_search, minimize
 
+    if st.refine_method in ("tpe", "gp"):  # v8 T10: Bayesian search over the same box
         r = st.refine_radius
         d = len(names)
         search = make_search(
             st.refine_method, np.zeros(d), -r * np.ones(d), r * np.ones(d), st.refine_evals, 1
         )
-        best_u, best_f = np.zeros(d), f(np.zeros(d))
-        while not search.stop():
-            us = search.ask()
-            pre(us)
-            fs = [f(u) for u in us]
-            search.tell(us, fs)
-            k = int(np.argmin(fs))
-            if fs[k] < best_f:
-                best_u, best_f = np.asarray(us[k]), fs[k]
-        return vals(best_u)
+        return vals(minimize(search, f, np.zeros(d), pre=pre)[0])
 
     if len(names) == 1:  # rail s / mobile contour t: a 1-D grid, then a finer one around the best
         r = st.refine_radius
@@ -124,16 +114,7 @@ def refine_station(
         return vals(np.array([best_u]))
 
     dim = max(2, len(names))  # CMA-ES needs >= 2 dims; extra coordinates are ignored
-    es = cma.CMAEvolutionStrategy(
-        np.zeros(dim), st.refine_sigma, {"maxfevals": st.refine_evals, "verbose": -9, "seed": 1, "popsize": 6}
+    search = make_search(
+        "cmaes", np.zeros(dim), None, None, st.refine_evals, 1, sigma=st.refine_sigma, bounded=False
     )
-    best_u, best_f = np.zeros(dim), f(np.zeros(dim))
-    while not es.stop():
-        us = es.ask()
-        pre(us)
-        fs = [f(u) for u in us]
-        es.tell(us, fs)
-        k = int(np.argmin(fs))
-        if fs[k] < best_f:
-            best_u, best_f = np.asarray(us[k]), fs[k]
-    return vals(best_u)
+    return vals(minimize(search, f, np.zeros(dim), pre=pre)[0])

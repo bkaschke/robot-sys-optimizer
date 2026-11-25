@@ -1,6 +1,7 @@
-"""Bayesian searches for the refinement steps (v8 T10), with CMA-ES's ask / tell interface.
+"""The searches of the refinement steps behind one ask / tell interface (v8 T10; CMA-ES too
+since v14 #13), and ``minimize``, the loop that drives one.
 
-    s = make_search("tpe" | "gp", x0, lo, hi, budget, seed)
+    s = make_search("cmaes" | "tpe" | "gp", x0, lo, hi, budget, seed)
     while not s.stop():
         xs = s.ask()
         s.tell(xs, [f(x) for x in xs])
@@ -23,12 +24,74 @@ import numpy as np
 from scipy.stats import norm
 
 
-def make_search(method: str, x0, lo, hi, budget: int, seed: int = 1, batch: int = 4):
+def make_search(
+    method: str,
+    x0,
+    lo,
+    hi,
+    budget: int,
+    seed: int = 1,
+    batch: int = 4,
+    sigma: float = 0.25,
+    bounded: bool = True,
+    pad: float = 0.0,
+):
+    """``method`` "cmaes" | "tpe" | "gp" behind one ask / tell / stop interface (v14 #13: the
+    planners built CMA-ES by hand in four places). ``sigma``, ``bounded`` and ``pad`` are CMA-ES
+    only: its step size, whether ``lo`` / ``hi`` bound it, and the value of the dummy coordinate
+    a 1-D search gets (CMA-ES needs two)."""
+    if method == "cmaes":
+        return CmaSearch(x0, lo, hi, budget, seed, sigma, bounded, pad)
     if method == "tpe":
         return TpeSearch(x0, lo, hi, budget, seed, batch)
     if method == "gp":
         return GpSearch(x0, lo, hi, budget, seed)
     raise ValueError(f"unknown search method {method!r}")
+
+
+def minimize(search, f, x0, f0: float | None = None, pre=None):
+    """Drive ``search`` until it stops: (best x, best f), starting from ``x0`` (``f0`` = f(x0)
+    when already known). ``pre(xs)`` runs before each batch (e.g. a parallel prefetch)."""
+    best_x = np.asarray(x0, float)
+    best_f = f(best_x) if f0 is None else f0
+    while not search.stop():
+        xs = search.ask()
+        if pre is not None:
+            pre(xs)
+        fs = [f(x) for x in xs]
+        search.tell(xs, fs)
+        k = int(np.argmin(fs))
+        if fs[k] < best_f:
+            best_x, best_f = np.asarray(xs[k], float), fs[k]
+    return best_x, best_f
+
+
+class CmaSearch:
+    """CMA-ES (``cma``), population 6, ``budget`` evaluations. A 1-D search runs in 2-D with a
+    dummy coordinate (``pad``) that ``ask`` leaves out again."""
+
+    def __init__(self, x0, lo, hi, budget: int, seed: int, sigma: float, bounded: bool, pad: float):
+        import cma
+
+        x0 = np.asarray(x0, float)
+        self.n = len(x0)
+        if self.n == 1:
+            x0 = np.append(x0, pad)
+        opts = {"maxfevals": int(budget), "verbose": -9, "seed": seed, "popsize": 6}
+        if bounded:
+            opts["bounds"] = [float(np.min(lo)), float(np.max(hi))]
+        self.es = cma.CMAEvolutionStrategy(x0, sigma, opts)
+        self._asked: list = []
+
+    def stop(self) -> bool:
+        return bool(self.es.stop())
+
+    def ask(self) -> list[np.ndarray]:
+        self._asked = self.es.ask()
+        return [np.asarray(u, float)[: self.n] if self.n == 1 else np.asarray(u, float) for u in self._asked]
+
+    def tell(self, xs, fs) -> None:
+        self.es.tell(self._asked, list(fs))
 
 
 class TpeSearch:

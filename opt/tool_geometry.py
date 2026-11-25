@@ -361,7 +361,6 @@ def _shape_search(ev, st, v_best, sol, active, values, say, best: list) -> None:
     """Stage B: CMA-ES over the active shape variables (normalized to [0, 1]) at the stage A
     stations. ``best`` = [cost, solution, results] is updated in place after every
     evaluation, so a CancelledError raised mid-way loses nothing already found."""
-    import cma
 
     def consider(c, s_new, r_new) -> None:
         if c < best[0]:
@@ -371,16 +370,10 @@ def _shape_search(ev, st, v_best, sol, active, values, say, best: list) -> None:
     x = ev.ee.extension
     lo_hi = [getattr(x, k) for k in active]
     u0 = np.array([(getattr(v_best, k) - a) / (b - a) for k, (a, b) in zip(active, lo_hi, strict=True)])
-    if st.shape_method in ("tpe", "gp"):  # v8 T10
-        from opt.refine_bayes import make_search
+    from opt.refine_bayes import make_search
 
-        es = make_search(st.shape_method, u0, np.zeros(len(u0)), np.ones(len(u0)), st.shape_evals, 2)
-    else:
-        if len(u0) == 1:  # CMA-ES does not support 1-D: pad with a coordinate values() ignores
-            u0 = np.append(u0, 0.5)
-        es = cma.CMAEvolutionStrategy(
-            u0, 0.25, {"bounds": [0, 1], "maxfevals": st.shape_evals, "verbose": -9, "seed": 2, "popsize": 6}
-        )
+    n = len(u0)  # v8 T10 / v14 #13: CMA-ES, TPE or GP through one constructor (1-D CMA-ES: padded)
+    es = make_search(st.shape_method, u0, np.zeros(n), np.ones(n), st.shape_evals, 2, pad=0.5)
     evals = 0
     while not es.stop():
         us = es.ask()
