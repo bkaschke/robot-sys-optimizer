@@ -14,6 +14,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field, field_validator, model_validator
 
+from core.migrate import SCHEMA_VERSION, migrate  # noqa: E402  (v14 #17: numbered versions)
 from core.schema_base import (  # noqa: F401 (re-exported)
     REMOVED_FIELDS,
     Base,
@@ -29,8 +30,6 @@ from core.schema_base import (  # noqa: F401 (re-exported)
     drop_removed,
 )
 from core.schema_work import PointResultData, WorkState, Zone  # noqa: F401 (re-exported)
-
-SCHEMA_VERSION = 1
 
 # --- Robot -------------------------------------------------------------------
 
@@ -376,6 +375,11 @@ class Project(_Model):
     work: WorkState = Field(default_factory=WorkState)
     compared: list[ComparedRobot] = Field(default_factory=list)  # v9 #6: Compare robots, kept
 
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate(cls, data):  # v14 #17: data of an older version is brought up to date first
+        return migrate(data) if isinstance(data, dict) else data
+
     @field_validator("version")
     @classmethod
     def _version(cls, v: int) -> int:
@@ -393,10 +397,32 @@ class Project(_Model):
         return self
 
 
+LOAD_NOTES: list[str] = []  # v14 #18: notes of the last load (state.json saved for other inputs)
+
+
+def parse_project(text: str | bytes, path: str | Path | None = None) -> Project:
+    """A project file's text, migrated to the current version (core.migrate) and, with ``path``,
+    merged with the state.json beside it (core.project_state)."""
+    from core.project_state import merge
+
+    data = migrate(json.loads(text))
+    LOAD_NOTES.clear()
+    if path is not None and isinstance(data, dict):
+        data, note = merge(data, Path(path))
+        if note:
+            LOAD_NOTES.append(note)
+    return Project.model_validate_json(json.dumps(data))
+
+
 def load_project(path: str | Path) -> Project:
-    return Project.model_validate_json(Path(path).read_text(encoding="utf-8"))
+    return parse_project(Path(path).read_text(encoding="utf-8"), path)
 
 
 def save_project(project: Project, path: str | Path) -> None:
-    data = project.model_dump(mode="json")
-    Path(path).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    """Inputs to ``path`` (project.json), plans / compared setups / work state to the
+    state.json beside it (v14 #18; state first, so a crash never leaves inputs without them)."""
+    from core.project_state import split, write_state
+
+    inputs, state = split(project.model_dump(mode="json"))
+    write_state(state, Path(path))
+    Path(path).write_text(json.dumps(inputs, indent=2) + "\n", encoding="utf-8")

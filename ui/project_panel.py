@@ -44,7 +44,8 @@ def _notify(event, title: str, body: str, ok: bool = False) -> None:
 
 
 def _dump(project: schema.Project) -> str:
-    """The exact text core.schema.save_project writes (for 'changed since last save')."""
+    """Text of everything core.schema.save_project writes, inputs and state (for 'changed
+    since last save')."""
     return json.dumps(project.model_dump(mode="json"), indent=2) + "\n"
 
 
@@ -145,13 +146,14 @@ class ProjectPanel:
             if len(f.content) > MAX_JSON:
                 return _notify(e, "Too large", "project.json over 20 MB")
             try:
-                schema.Project.model_validate_json(f.content)
-            except ValidationError as err:
+                schema.parse_project(f.content)  # v14 #17: older versions migrate
+            except (ValidationError, ValueError) as err:
                 return _notify(e, "Invalid project", str(err)[:500])
             # assets resolve relative to the folder field, so store the upload there
             d = _project_dir(self.folder.value)
             d.mkdir(parents=True, exist_ok=True)
             (d / "project.json").write_bytes(f.content)
+            (d / "state.json").unlink(missing_ok=True)  # v14 #18: the replaced project's plans
             self._load(e, d)
 
         self.new_part.on_click(lambda e: self.new_study(keep_cell=True, e=e))
@@ -287,7 +289,7 @@ class ProjectPanel:
         with self._lock:
             path = save_project(self.s, project_dir)
             self.untitled = False
-            self._saved_json = path.read_text(encoding="utf-8")
+            self._saved_json = _dump(schema.load_project(path))  # v14 #18: inputs + state.json
             self._last_save = time.monotonic()
         if self.remember:
             remember_last(self.s.project_dir)

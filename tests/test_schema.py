@@ -43,7 +43,7 @@ def test_normals_are_normalized():
         lambda d: d["end_effector"]["extension"].update(L=[0.6, 0.05]),  # inverted range
         lambda d: d["base"].update(carrier=None),  # movable without carrier
         lambda d: d["base"]["standoff_m"].update(carrier_part_preferred=0.1),  # pref < min
-        lambda d: d.update(version=2),  # unsupported version
+        lambda d: d.update(version=99),  # a newer version (v14: older ones migrate)
         lambda d: d["robot"].update(typo_field=1),  # unknown key
         lambda d: d["robot"]["base_pose"].update(xyz=[float("nan"), 0, 0]),  # non-finite
     ],

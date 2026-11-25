@@ -414,6 +414,11 @@ def save_project(session: Session, project_dir: Path | None = None) -> Path:
 def load_project(session: Session, project_dir: Path) -> None:
     """Load into a scratch session first so a broken project leaves ``session`` untouched."""
     project = schema.load_project(project_dir / "project.json")
+    if schema.LOAD_NOTES:  # v14 #18: e.g. state.json saved with other inputs
+        from ui.log_panel import log
+
+        for note in schema.LOAD_NOTES:
+            log(f"{project_dir.name}: {note}.", "warn")
     fresh = Session()
     fresh.apply_project(project, project_dir)
     from ui.session_lock import LOCK
