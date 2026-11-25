@@ -52,6 +52,12 @@ def test_gap_dof_moves_the_base_out_and_keeps_facing(app):
             assert v["yaw"] == pytest.approx(sites.full({"t": float(t)})["yaw"])
         v = sites.full({"t": float(t), "gap": 0.7})
         free = sites.table[sites._row(float(t)), 4] > 0.5 and sites.zones.check(sites.c.footprint(v)).ok
+        inside = all(  # v14: contour stops also stay inside the base's x / y travel ranges
+            lo - 1e-9 <= v[d] <= hi + 1e-9
+            for d, (lo, hi) in zip(sites.c.dofs, sites.c.bounds, strict=True)
+            if d in ("x", "y")
+        )
+        free = free and inside
         assert sites.accept({"t": float(t), "gap": 0.7})[0] == (free and sites.clear_of_obstacles(v))
     far = sites.full({"t": 0.0, "gap": 0.7})  # 0.1 m beyond the range: refused
     o = sites.table[0, 6:8]
