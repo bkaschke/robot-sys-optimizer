@@ -167,10 +167,16 @@ class ContourSites(CarrierSites):
         return _accepted(self, gen(), cancelled)
 
     def accept(self, v: dict) -> tuple[bool, float]:
-        """Allowed part side, keep-outs, stay-out zones and the standoff (exact on the path)."""
+        """Allowed part side, the base's travel area, keep-outs, stay-out zones and the standoff
+        (exact on the path)."""
         if "t" in v and self.table[self._row(float(v["t"])), 4] < 0.5:
             return False, 1.0  # along a part side the base may not work from
         f = self.full(v)
+        for d, (lo, hi) in zip(self.c.dofs, self.c.bounds, strict=True):
+            # v14: contour stops were not held to the base's x / y travel ranges (mobile_amr
+            # planned stops at y = 1.85 with y <= 0.5 once the set cover picked that side)
+            if d in ("x", "y") and not lo - 1e-9 <= f[d] <= hi + 1e-9:
+                return False, 1.0
         fp = self.c.footprint(f)
         zc = self.zones.check(fp)
         if zc.ok and "gap" in self.dofs and self._gap(f) > self.d_max + 0.002:
