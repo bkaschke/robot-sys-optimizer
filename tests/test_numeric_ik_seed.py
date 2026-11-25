@@ -13,7 +13,7 @@ def test_same_pose_same_solutions_and_converged():
     poses = [r.fk(r.random_q(rng)) for _ in range(4)]
     a = [NumericIK(r).solve(T) for T in poses]
     b = [NumericIK(r).solve(T) for T in poses]  # a new solver: nothing cached between them
-    for T, x, y in zip(poses, a, b):
+    for T, x, y in zip(poses, a, b, strict=True):
         assert len(x) > 0 and np.array_equal(x, y)
         for q in x:
             assert np.allclose(r.fk(q), T, atol=1e-8)
